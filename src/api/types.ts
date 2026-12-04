@@ -8,6 +8,16 @@ export interface ShowRef {
   type: ShowType | null;
 }
 
+/** Where a show stands: running, ended (OLD, or LEGEND for the celebrated ones) or not yet started. */
+export type ShowStatus = 'ACTIVE' | 'OLD' | 'LEGEND' | 'PLANNED';
+
+/** A show as listed in the station's catalogue. */
+export interface Show extends ShowRef {
+  /** A sentence or two about the show, as plain text; null where the station gives none. */
+  description: string | null;
+  status: ShowStatus | null;
+}
+
 /** One broadcast. Timestamps are epoch milliseconds. */
 export interface Episode {
   /**

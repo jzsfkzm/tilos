@@ -1,0 +1,26 @@
+import StarBorderRoundedIcon from '@mui/icons-material/StarBorderRounded';
+import StarRoundedIcon from '@mui/icons-material/StarRounded';
+import IconButton from '@mui/material/IconButton';
+import type { FavoriteShow } from '../favorites/favorites';
+
+interface FavoriteButtonProps {
+  show: FavoriteShow;
+  isFavorite: boolean;
+  onToggle: (show: FavoriteShow) => void;
+}
+
+/** The star that marks a show as a favorite. Meant for the end of a list row. */
+export function FavoriteButton({ show, isFavorite, onToggle }: FavoriteButtonProps) {
+  return (
+    <IconButton
+      edge="end"
+      size="large"
+      aria-label={`Kedvenc műsor: ${show.name}`}
+      aria-pressed={isFavorite}
+      color={isFavorite ? 'primary' : 'default'}
+      onClick={() => onToggle(show)}
+    >
+      {isFavorite ? <StarRoundedIcon /> : <StarBorderRoundedIcon />}
+    </IconButton>
+  );
+}

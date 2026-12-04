@@ -1,4 +1,4 @@
-import { ApiError, getEpisodes, getShowEpisodes } from './client';
+import { ApiError, getEpisodes, getShowEpisodes, getShows } from './client';
 
 // Two rows in the shape tilos.hu returns (most fields the app ignores left out), oldest first.
 const API_EPISODES = [
@@ -162,5 +162,74 @@ describe('getShowEpisodes', () => {
       expect.anything(),
     );
     expect(episodes.map((episode) => episode.show.name)).toEqual(['Mana Mana']);
+  });
+});
+
+describe('getShows', () => {
+  const API_SHOWS = [
+    {
+      id: '5480cee86dab254449a7cbed',
+      name: 'Mana Mana',
+      alias: 'mana-mana',
+      definition: 'Eklektikus zenei mixek a Mana Mana kiadó dj-itől és barátaiktól.',
+      type: 'MUSIC',
+      status: 'ACTIVE',
+    },
+    {
+      id: '5480cee76dab254449a7cb00',
+      name: 'Kontúr ',
+      alias: 'kontur',
+      definition: '',
+      type: 'SPEECH',
+      status: 'LEGEND',
+    },
+  ];
+
+  test('asks for the whole catalogue and returns the shows', async () => {
+    const fetchMock = respondWith(API_SHOWS);
+
+    const shows = await getShows();
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/show?status=all', expect.anything());
+    expect(shows).toEqual([
+      {
+        id: '5480cee86dab254449a7cbed',
+        name: 'Mana Mana',
+        alias: 'mana-mana',
+        type: 'MUSIC',
+        status: 'ACTIVE',
+        description: 'Eklektikus zenei mixek a Mana Mana kiadó dj-itől és barátaiktól.',
+      },
+      {
+        id: '5480cee76dab254449a7cb00',
+        name: 'Kontúr',
+        alias: 'kontur',
+        type: 'SPEECH',
+        status: 'LEGEND',
+        description: null,
+      },
+    ]);
+  });
+
+  test('leaves out entries with no name or alias', async () => {
+    const [valid] = API_SHOWS;
+    respondWith([valid, { ...valid, name: '', alias: '' }, { ...valid, name: '  ' }, null]);
+
+    expect(await getShows()).toHaveLength(1);
+  });
+
+  test('reduces a description with markup to its text', async () => {
+    const [valid] = API_SHOWS;
+    respondWith([{ ...valid, definition: '<p>Zene  és <b>szöveg</b></p>' }]);
+
+    const [show] = await getShows();
+
+    expect(show.description).toBe('Zene és szöveg');
+  });
+
+  test('rejects when the API returns something other than a list', async () => {
+    respondWith({ status: 500, error: 'Internal Server Error' });
+
+    await expect(getShows()).rejects.toThrow(ApiError);
   });
 });

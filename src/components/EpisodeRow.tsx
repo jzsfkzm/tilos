@@ -2,19 +2,18 @@ import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import HourglassEmptyRoundedIcon from '@mui/icons-material/HourglassEmptyRounded';
 import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
-import StarBorderRoundedIcon from '@mui/icons-material/StarBorderRounded';
-import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
-import IconButton from '@mui/material/IconButton';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import { memo } from 'react';
-import type { Episode, ShowRef, ShowType } from '../api/types';
+import type { Episode, ShowType } from '../api/types';
+import type { FavoriteShow } from '../favorites/favorites';
 import { formatClock, formatTimeRange } from '../lib/dates';
 import type { PlayerStatus } from '../player/player';
+import { FavoriteButton } from './FavoriteButton';
 
 const TYPE_LABEL: Record<ShowType, string> = { MUSIC: 'zene', SPEECH: 'szöveg' };
 
@@ -28,7 +27,7 @@ export interface EpisodeRowProps {
   resumeAt: number | null;
   isFavorite: boolean;
   onPlay: (episode: Episode, isOnAir: boolean, isCurrent: boolean) => void;
-  onToggleFavorite: (show: ShowRef) => void;
+  onToggleFavorite: (show: FavoriteShow) => void;
 }
 
 /**
@@ -63,16 +62,7 @@ export const EpisodeRow = memo(function EpisodeRow({
       data-planned-from={episode.plannedFrom}
       disablePadding
       secondaryAction={
-        <IconButton
-          edge="end"
-          size="large"
-          aria-label={`Kedvenc műsor: ${show.name}`}
-          aria-pressed={isFavorite}
-          color={isFavorite ? 'primary' : 'default'}
-          onClick={() => onToggleFavorite(show)}
-        >
-          {isFavorite ? <StarRoundedIcon /> : <StarBorderRoundedIcon />}
-        </IconButton>
+        <FavoriteButton show={show} isFavorite={isFavorite} onToggle={onToggleFavorite} />
       }
     >
       <ListItemButton

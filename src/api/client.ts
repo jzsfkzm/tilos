@@ -1,4 +1,4 @@
-import type { Episode, ShowType } from './types';
+import type { Episode, Show, ShowStatus, ShowType } from './types';
 
 /** Proxied to https://tilos.hu/api by the Vite dev server (see vite.config.ts). */
 const API_BASE = '/api';
@@ -28,6 +28,13 @@ export async function getShowEpisodes(
 ): Promise<Episode[]> {
   const path = `show/${encodeURIComponent(alias)}/episodes?start=${start}&end=${end}`;
   return parseEpisodes(await fetchJson(path, signal));
+}
+
+/** Every show the station has or had, in no particular order. */
+export async function getShows(signal?: AbortSignal): Promise<Show[]> {
+  const data = await fetchJson('show?status=all', signal);
+  if (!Array.isArray(data)) throw new ApiError('tilos.hu API returned no show list');
+  return data.flatMap((raw) => parseShow(raw) ?? []);
 }
 
 export function newestFirst(episodes: Episode[]): Episode[] {
@@ -92,4 +99,33 @@ function isNonEmptyString(value: unknown): value is string {
 
 function isShowType(value: unknown): value is ShowType {
   return value === 'MUSIC' || value === 'SPEECH';
+}
+
+function isShowStatus(value: unknown): value is ShowStatus {
+  return value === 'ACTIVE' || value === 'OLD' || value === 'LEGEND' || value === 'PLANNED';
+}
+
+/** Null for rows that are not a usable show: the catalogue has one with no name or alias. */
+function parseShow(raw: unknown): Show | null {
+  if (!isRecord(raw)) return null;
+  const { id, alias, name, type, status, definition } = raw;
+  if (!isNonEmptyString(id) || !isNonEmptyString(alias) || typeof name !== 'string') return null;
+  if (name.trim() === '') return null;
+  return {
+    id,
+    alias,
+    name: name.trim(),
+    type: isShowType(type) ? type : null,
+    status: isShowStatus(status) ? status : null,
+    description: typeof definition === 'string' ? plainText(definition) : null,
+  };
+}
+
+/** The station's descriptions are meant as text, but the odd one carries markup. */
+function plainText(text: string): string | null {
+  const plain = text
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain || null;
 }

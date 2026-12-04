@@ -1,4 +1,4 @@
-import type { Episode, ShowRef, ShowType } from '../api/types';
+import type { Episode, Show, ShowRef, ShowStatus, ShowType } from '../api/types';
 
 /** Budapest wall-clock time in December 2026, when the zone is UTC+1. */
 export function budapest(day: number, hour: number, minute = 0): number {
@@ -11,6 +11,18 @@ export const NOW = budapest(4, 15, 24);
 export function makeShow(name: string, type: ShowType = 'MUSIC'): ShowRef {
   const alias = name.toLowerCase().replaceAll(' ', '-');
   return { id: `id-${alias}`, alias, name, type };
+}
+
+/** A catalogue entry for a show, running unless said otherwise. */
+export function makeCatalogueShow(
+  name: string,
+  details: { status?: ShowStatus; description?: string; type?: ShowType } = {},
+): Show {
+  return {
+    ...makeShow(name, details.type),
+    status: details.status ?? 'ACTIVE',
+    description: details.description ?? null,
+  };
 }
 
 interface EpisodeSpec {

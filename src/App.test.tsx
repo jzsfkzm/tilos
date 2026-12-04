@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { page } from './lib/page';
-import { budapest, makeEpisode, makeShow, NOW } from './test/fixtures';
+import { budapest, makeCatalogueShow, makeEpisode, makeShow, NOW } from './test/fixtures';
 import { mockListLayout, ROW_HEIGHT } from './test/layout';
 import { mockApi, requestedUrls, serverError } from './test/mockApi';
 import { renderApp } from './test/renderApp';
@@ -1112,5 +1112,163 @@ describe('the browser tab title', () => {
     renderApp();
 
     expect(document.title).toBe('Mana Mana · dec. 3. 15:00 – Tilos Rádió 90.3');
+  });
+});
+
+describe('searching for a show', () => {
+  const CATALOGUE = [
+    makeCatalogueShow('Mana Mana', { description: 'Eklektikus zenei mixek.' }),
+    makeCatalogueShow('Banditarádió', { type: 'SPEECH' }),
+    makeCatalogueShow('Radio Africa'),
+    makeCatalogueShow('Rádió Kabaré', { status: 'OLD', type: 'SPEECH' }),
+    makeCatalogueShow('Optimal'),
+  ];
+
+  /** Opens the search modal on a page that has the episodes and the catalogue above. */
+  async function openSearch() {
+    mockApi(EPISODES, CATALOGUE);
+    const rendered = renderApp();
+    await rendered.user.click(screen.getByRole('button', { name: 'Keresés' }));
+    const modal = within(await screen.findByRole('dialog', { name: 'Műsorok keresése' }));
+    return { ...rendered, modal, field: modal.getByPlaceholderText('Search') };
+  }
+
+  const hitNames = () =>
+    within(screen.getByRole('list', { name: 'Találatok' }))
+      .getAllByRole('listitem')
+      .map((hit) => hit.querySelector('.MuiListItemText-primary')?.textContent);
+
+  test('the magnifier in the top bar opens a modal with a focused search field', async () => {
+    const { field } = await openSearch();
+
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue('');
+    expect(await screen.findByText('Írd be egy műsor nevét.')).toBeVisible();
+  });
+
+  test('the X closes the modal', async () => {
+    const { modal, user } = await openSearch();
+
+    await user.click(modal.getByRole('button', { name: 'Bezárás' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  test('typing lists the shows whose name matches, whatever the case or accents', async () => {
+    const { field, user } = await openSearch();
+
+    await user.type(field, 'radio');
+
+    await screen.findByRole('list', { name: 'Találatok' });
+    expect(hitNames()).toEqual(['Radio Africa', 'Rádió Kabaré', 'Banditarádió']);
+  });
+
+  test('narrows the hits as more is typed, and says when there are none', async () => {
+    const { field, user } = await openSearch();
+
+    await user.type(field, 'mana');
+    await screen.findByRole('list', { name: 'Találatok' });
+    expect(hitNames()).toEqual(['Mana Mana']);
+
+    await user.type(field, 'x');
+    expect(screen.getByText('Nincs találat.')).toBeVisible();
+  });
+
+  test('a hit says what the show is about, and that an ended show is old', async () => {
+    const { field, modal, user } = await openSearch();
+
+    await user.type(field, 'a');
+
+    expect(await modal.findByText('Eklektikus zenei mixek.')).toBeVisible();
+    expect(modal.getByText('régi műsor')).toBeVisible();
+  });
+
+  test('a hit can be starred and unstarred', async () => {
+    const { field, modal, user } = await openSearch();
+    await user.type(field, 'africa');
+    const star = await modal.findByRole('button', { name: 'Kedvenc műsor: Radio Africa' });
+    expect(star).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(star);
+
+    expect(star).toHaveAttribute('aria-pressed', 'true');
+    expect(JSON.parse(localStorage.getItem('tilos.favorites.v1') ?? '[]')).toEqual([
+      { id: 'id-radio-africa', alias: 'radio-africa', name: 'Radio Africa' },
+    ]);
+
+    await user.click(star);
+
+    expect(star).toHaveAttribute('aria-pressed', 'false');
+    expect(localStorage.getItem('tilos.favorites.v1')).toBe('[]');
+  });
+
+  test('a hit already among the favorites shows its star lit', async () => {
+    mockApi(EPISODES, CATALOGUE);
+    const { user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Kedvenc műsor: Optimal' }));
+
+    await user.click(screen.getByRole('button', { name: 'Keresés' }));
+    await user.type(await screen.findByPlaceholderText('Search'), 'opti');
+
+    const modal = within(screen.getByRole('dialog'));
+    expect(await modal.findByRole('button', { name: 'Kedvenc műsor: Optimal' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  test('a show starred in the search turns up on the favorites tab', async () => {
+    const { field, modal, user } = await openSearch();
+    await user.type(field, 'mana');
+    await user.click(await modal.findByRole('button', { name: 'Kedvenc műsor: Mana Mana' }));
+    await user.click(modal.getByRole('button', { name: 'Bezárás' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('tab', { name: 'Kedvencek' }));
+
+    expect(
+      await screen.findByRole('button', { name: /^Lejátszás: Mana Mana.*1214/ }),
+    ).toBeVisible();
+  });
+
+  test('starts from an empty phrase each time it is opened', async () => {
+    const { field, modal, user } = await openSearch();
+    await user.type(field, 'mana');
+    await user.click(modal.getByRole('button', { name: 'Bezárás' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Keresés' }));
+
+    expect(await screen.findByPlaceholderText('Search')).toHaveValue('');
+  });
+
+  test('a space typed in the phrase is a space, not play or pause', async () => {
+    mockApi(EPISODES, CATALOGUE);
+    const { audio, user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    act(() => audio.startPlaying());
+    await user.click(screen.getByRole('button', { name: 'Keresés' }));
+
+    await user.type(await screen.findByPlaceholderText('Search'), 'radio africa');
+
+    expect(screen.getByPlaceholderText('Search')).toHaveValue('radio africa');
+    expect(audio.pause).not.toHaveBeenCalled();
+  });
+
+  test('says so when the catalogue cannot be loaded, and loads on retry', async () => {
+    const fetchMock = mockApi(EPISODES, CATALOGUE);
+    const { user } = renderApp();
+    await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+    fetchMock.mockImplementationOnce(serverError);
+
+    await user.click(screen.getByRole('button', { name: 'Keresés' }));
+    const modal = within(await screen.findByRole('dialog'));
+    const alert = await modal.findByRole('alert');
+    expect(alert).toHaveTextContent('Nem sikerült betölteni a műsorokat.');
+
+    await user.click(within(alert).getByRole('button', { name: 'Újra' }));
+    await user.type(modal.getByPlaceholderText('Search'), 'mana');
+
+    expect(await modal.findByRole('button', { name: 'Kedvenc műsor: Mana Mana' })).toBeVisible();
   });
 });

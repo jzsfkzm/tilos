@@ -25,7 +25,11 @@ export function LiveButton() {
   return (
     <>
       <ButtonGroup variant="contained" disableElevation>
-        <Button startIcon={<SensorsRoundedIcon />} onClick={player.playLive}>
+        <Button
+          startIcon={<SensorsRoundedIcon />}
+          onClick={player.playLive}
+          sx={{ px: { xs: 1.5, sm: 2 } }}
+        >
           Élő
         </Button>
         <Button

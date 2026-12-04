@@ -1,7 +1,9 @@
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import AppBar from '@mui/material/AppBar';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
+import IconButton from '@mui/material/IconButton';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Toolbar from '@mui/material/Toolbar';
@@ -11,6 +13,7 @@ import { FavoritesView } from './features/favorites/FavoritesView';
 import { DAYS_STEP, daysToReach } from './features/favorites/useFavoriteEpisodes';
 import { EpisodeFeed } from './features/feed/EpisodeFeed';
 import { windowsToReach } from './features/feed/useEpisodeFeed';
+import { SearchDialog } from './features/search/SearchDialog';
 import { findAnchor, readScrollAnchor, restoreAnchor, writeScrollAnchor } from './lib/scrollMemory';
 import { LiveButton } from './player/LiveButton';
 import { PlayerBar } from './player/PlayerBar';
@@ -85,12 +88,16 @@ export function App() {
   );
   const loadEarlierFavorites = useCallback(() => setFavoriteDays((days) => days + DAYS_STEP), []);
 
+  const [isSearchOpen, setSearchOpen] = useState(false);
+
   return (
     // The bars stay put and only the middle scrolls, so sticky headings inside it need no offset.
     <Box sx={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <AppBar position="static" color="default" elevation={1}>
         <Container maxWidth="md" disableGutters>
-          <Toolbar>
+          {/* Tighter at the edges on a phone, where logo, title, live button and search
+              only just fit side by side. */}
+          <Toolbar sx={{ px: { xs: 1.5, sm: 3 } }}>
             {/* Decorative: the heading beside it already names the station. The mark is
                 white line art, so it sits on a dark disc in both colour schemes. */}
             <Avatar
@@ -108,10 +115,23 @@ export function App() {
             >
               {/* Shown only if the image cannot be loaded. */}T
             </Avatar>
-            <Typography variant="h6" component="h1" noWrap sx={{ flexGrow: 1 }}>
+            <Typography
+              variant="h6"
+              component="h1"
+              noWrap
+              sx={{ flexGrow: 1, fontSize: { xs: '1.125rem', sm: '1.25rem' } }}
+            >
               Tilos Rádió 90.3
             </Typography>
             <LiveButton />
+            <IconButton
+              edge="end"
+              aria-label="Keresés"
+              onClick={() => setSearchOpen(true)}
+              sx={{ ml: { xs: 0, sm: 1 } }}
+            >
+              <SearchRoundedIcon />
+            </IconButton>
           </Toolbar>
           <Tabs
             value={view}
@@ -139,6 +159,7 @@ export function App() {
         </Container>
       </Box>
       <PlayerBar />
+      <SearchDialog open={isSearchOpen} onClose={() => setSearchOpen(false)} />
     </Box>
   );
 }

@@ -1,4 +1,4 @@
-import type { Episode } from '../api/types';
+import type { Episode, Show } from '../api/types';
 
 /** The episode as tilos.hu would send it. */
 function toApiEpisode(episode: Episode) {
@@ -14,6 +14,18 @@ function toApiEpisode(episode: Episode) {
   };
 }
 
+/** The show as tilos.hu's catalogue would list it. */
+function toApiShow(show: Show) {
+  return {
+    id: show.id,
+    alias: show.alias,
+    name: show.name,
+    type: show.type,
+    status: show.status,
+    definition: show.description ?? '',
+  };
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return {
     ok: status >= 200 && status < 300,
@@ -25,12 +37,15 @@ function jsonResponse(body: unknown, status = 200): Response {
 /**
  * Stands in for the tilos.hu API. Like the real one, it answers a request with the
  * episodes that overlap the requested window, oldest first, for every show or for the one
- * named in the path.
+ * named in the path. Asked for the catalogue, it lists `shows`.
  */
-export function mockApi(episodes: Episode[]) {
+export function mockApi(episodes: Episode[], shows: Show[] = []) {
   // The app only ever passes fetch a path string.
   const fetchMock = jest.fn((path: string): Promise<Response> => {
     const url = new URL(path, 'http://localhost');
+    if (url.pathname === '/api/show') {
+      return Promise.resolve(jsonResponse(shows.map(toApiShow)));
+    }
     const start = Number(url.searchParams.get('start'));
     const end = Number(url.searchParams.get('end'));
     const alias = /^\/api\/show\/([^/]+)\/episodes$/.exec(url.pathname)?.[1];

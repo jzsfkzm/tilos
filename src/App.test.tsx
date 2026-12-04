@@ -446,3 +446,143 @@ describe('the favorites tab', () => {
     expect(screen.getByRole('button', { name: /1213/ })).toBeVisible();
   });
 });
+
+describe('keyboard shortcuts', () => {
+  /** Starts Mana Mana and puts it 100 seconds into its 90 minutes. */
+  async function playManaMana() {
+    mockApi(EPISODES);
+    const rendered = renderApp();
+    await rendered.user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    act(() => {
+      rendered.audio.startPlaying();
+      rendered.audio.reportDuration(5400);
+      rendered.audio.advanceTo(100);
+    });
+    return rendered;
+  }
+
+  test('Space pauses, and Space again resumes', async () => {
+    const { audio, user } = await playManaMana();
+
+    await user.keyboard(' ');
+
+    expect(audio.pause).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Lejátszás' })).toBeVisible();
+
+    await user.keyboard(' ');
+
+    expect(audio.play).toHaveBeenCalledTimes(2);
+  });
+
+  test('Space controls playback whichever button has focus, without pressing that button', async () => {
+    const { audio, user } = await playManaMana();
+    const star = screen.getByRole('button', { name: 'Kedvenc műsor: Optimal' });
+    act(() => star.focus());
+
+    await user.keyboard(' ');
+
+    expect(audio.pause).toHaveBeenCalledTimes(1);
+    expect(star).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('Enter still presses the focused button', async () => {
+    const { audio, user } = await playManaMana();
+    const star = screen.getByRole('button', { name: 'Kedvenc műsor: Optimal' });
+    act(() => star.focus());
+
+    await user.keyboard('{Enter}');
+
+    expect(star).toHaveAttribute('aria-pressed', 'true');
+    expect(audio.pause).not.toHaveBeenCalled();
+  });
+
+  test('Space is left to the focused button while nothing is loaded', async () => {
+    mockApi(EPISODES);
+    const { audio, user } = renderApp();
+    const star = await screen.findByRole('button', { name: 'Kedvenc műsor: Optimal' });
+    act(() => star.focus());
+
+    await user.keyboard(' ');
+
+    expect(star).toHaveAttribute('aria-pressed', 'true');
+    expect(audio.play).not.toHaveBeenCalled();
+  });
+
+  test('Right skips ahead 30 seconds and Left skips back 10', async () => {
+    const { audio, user } = await playManaMana();
+
+    await user.keyboard('{ArrowRight}');
+    expect(audio.element.currentTime).toBe(130);
+
+    await user.keyboard('{ArrowLeft}');
+    expect(audio.element.currentTime).toBe(120);
+  });
+
+  test('the arrows skip the same way when the seek slider has focus', async () => {
+    const { audio, user } = await playManaMana();
+    act(() => screen.getByRole('slider', { name: 'Pozíció' }).focus());
+
+    await user.keyboard('{ArrowRight}');
+    expect(audio.element.currentTime).toBe(130);
+
+    await user.keyboard('{ArrowLeft}');
+    expect(audio.element.currentTime).toBe(120);
+  });
+
+  test('the arrows still move between the tabs when a tab has focus', async () => {
+    const { audio, user } = await playManaMana();
+    act(() => screen.getByRole('tab', { name: 'Adások' }).focus());
+
+    await user.keyboard('{ArrowRight}');
+
+    expect(screen.getByRole('tab', { name: 'Kedvencek' })).toHaveFocus();
+    expect(audio.element.currentTime).toBe(100);
+  });
+
+  test('the arrows do nothing during the live stream, which cannot be seeked', async () => {
+    mockApi(EPISODES);
+    const { audio, user } = renderApp();
+    await user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    act(() => {
+      audio.startPlaying();
+      audio.advanceTo(100);
+    });
+
+    await user.keyboard('{ArrowRight}{ArrowLeft}');
+
+    expect(audio.element.currentTime).toBe(100);
+  });
+
+  test('Space pauses the live stream too', async () => {
+    mockApi(EPISODES);
+    const { audio, user } = renderApp();
+    await user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    act(() => audio.startPlaying());
+
+    await user.keyboard(' ');
+
+    expect(audio.pause).toHaveBeenCalledTimes(1);
+  });
+
+  test('a key held with a modifier is left to the browser', async () => {
+    const { audio, user } = await playManaMana();
+    // Off the row that was clicked, which would itself react to Space.
+    act(() => (document.activeElement as HTMLElement).blur());
+
+    await user.keyboard('{Alt>}{ArrowLeft}{/Alt}{Meta>}{ArrowRight}{/Meta}{Control>} {/Control}');
+
+    expect(audio.element.currentTime).toBe(100);
+    expect(audio.pause).not.toHaveBeenCalled();
+  });
+
+  test('the keys go to the quality menu while it is open', async () => {
+    const { audio, user } = await playManaMana();
+    await user.click(screen.getByRole('button', { name: /^Élő adás hangminősége/ }));
+    expect(screen.getByRole('menuitemradio', { name: 'MP3 · 256 kbps' })).toHaveFocus();
+
+    await user.keyboard('{ArrowRight} ');
+
+    expect(audio.element.currentTime).toBe(100);
+    expect(audio.pause).not.toHaveBeenCalled();
+  });
+});

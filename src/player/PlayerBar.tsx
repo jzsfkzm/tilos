@@ -17,6 +17,7 @@ import { useNow } from '../lib/useNow';
 import { liveStreamById, useLiveStreamId } from './liveStreams';
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, type Track } from './player';
 import { usePlayer, usePlayerProgress, usePlayerState } from './usePlayer';
+import { usePlayerShortcuts } from './usePlayerShortcuts';
 
 const tabularNumbers = { fontVariantNumeric: 'tabular-nums' };
 
@@ -25,6 +26,7 @@ export function PlayerBar() {
   const player = usePlayer();
   const { track, status } = usePlayerState();
   const { title, subtitle } = useDescription(track);
+  usePlayerShortcuts();
   if (!track) return null;
 
   const isActive = status === 'loading' || status === 'playing';
@@ -50,6 +52,8 @@ export function PlayerBar() {
             size="large"
             color="primary"
             aria-label={isActive ? 'Szünet' : 'Lejátszás'}
+            aria-keyshortcuts="Space"
+            title={`${isActive ? 'Szünet' : 'Lejátszás'} (szóköz)`}
             onClick={player.toggle}
           >
             {status === 'loading' ? (
@@ -80,12 +84,16 @@ export function PlayerBar() {
             <>
               <IconButton
                 aria-label={`Vissza ${SKIP_BACK_SECONDS} másodpercet`}
+                aria-keyshortcuts="ArrowLeft"
+                title={`Vissza ${SKIP_BACK_SECONDS} másodpercet (←)`}
                 onClick={() => player.skip(-SKIP_BACK_SECONDS)}
               >
                 <Replay10RoundedIcon />
               </IconButton>
               <IconButton
                 aria-label={`Előre ${SKIP_FORWARD_SECONDS} másodpercet`}
+                aria-keyshortcuts="ArrowRight"
+                title={`Előre ${SKIP_FORWARD_SECONDS} másodpercet (→)`}
                 onClick={() => player.skip(SKIP_FORWARD_SECONDS)}
               >
                 <Forward30RoundedIcon />

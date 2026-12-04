@@ -5,6 +5,7 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
 - **Adások**: every broadcast, newest first, going back a week at a time
 - **Kedvencek**: star a show, then see the newest episodes of the shows you starred
 - **Player**: archived episodes with seeking, and the live stream at a quality you choose
+- **Keyboard**: Space pauses and resumes, → skips ahead 30 seconds, ← skips back 10
 
 Favorites and the chosen live quality are kept in the browser's local storage.
 

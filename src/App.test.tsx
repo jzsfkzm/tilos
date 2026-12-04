@@ -72,6 +72,10 @@ describe('the episode feed', () => {
     renderApp();
 
     expect(await screen.findByText('Ma · december 4., péntek')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Hozzáadás a lejátszási listához: Roadmovie' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kedvenc műsor: Roadmovie' })).toBeInTheDocument();
     expect(screen.getByText('Tegnap · december 3., csütörtök')).toBeInTheDocument();
     expect(rowNames()).toEqual([
       'Élő adás hallgatása: Roadmovie, 15:00–16:30',
@@ -543,7 +547,7 @@ describe('keyboard shortcuts', () => {
 
     await user.keyboard('{ArrowRight}');
 
-    expect(screen.getByRole('tab', { name: 'Kedvencek' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Lista' })).toHaveFocus();
     expect(audio.element.currentTime).toBe(100);
   });
 
@@ -1556,4 +1560,32 @@ test("leaves the browser's own offer to install the app alone", () => {
   window.dispatchEvent(offer);
 
   expect(offer.defaultPrevented).toBe(false);
+});
+
+test('queues broadcasts in order and advances when one finishes', async () => {
+  mockApi(EPISODES);
+  const { audio, user } = renderApp();
+  await user.click(
+    await screen.findByRole('button', { name: 'Hozzáadás a lejátszási listához: Mana Mana' }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Hozzáadás a lejátszási listához: Optimal' }),
+  );
+  await user.click(screen.getByRole('tab', { name: 'Lista' }));
+  expect(rowNames().map((name) => name?.split(',')[0])).toEqual([
+    'Lejátszás: Mana Mana',
+    'Lejátszás: Optimal',
+  ]);
+  await user.click(screen.getByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+  act(() => {
+    audio.startPlaying();
+    audio.finish();
+  });
+  expect(audio.element.src).toBe(optimal.audioUrl);
+  expect(rowNames().some((name) => name?.includes('Mana Mana'))).toBe(false);
+  act(() => {
+    audio.startPlaying();
+    audio.finish();
+  });
+  expect(screen.getByText('A lejátszási lista üres.')).toBeInTheDocument();
 });

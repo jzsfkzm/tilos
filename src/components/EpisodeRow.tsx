@@ -2,6 +2,10 @@ import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import HourglassEmptyRoundedIcon from '@mui/icons-material/HourglassEmptyRounded';
 import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
+import PlaylistRemoveRoundedIcon from '@mui/icons-material/PlaylistRemoveRounded';
+import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import ListItem from '@mui/material/ListItem';
@@ -14,6 +18,7 @@ import type { FavoriteShow } from '../favorites/favorites';
 import { useMessages } from '../i18n/language';
 import { formatClock, formatTimeRange } from '../lib/dates';
 import type { PlayerStatus } from '../player/player';
+import { togglePlaylist, usePlaylist } from '../playlist/playlist';
 import { FavoriteButton } from './FavoriteButton';
 
 export interface EpisodeRowProps {
@@ -43,6 +48,7 @@ export const EpisodeRow = memo(function EpisodeRow({
   onToggleFavorite,
 }: EpisodeRowProps) {
   const t = useMessages();
+  const inPlaylist = usePlaylist().some((item) => item.key === episode.key);
   const { show, title } = episode;
   const time = formatTimeRange(episode.plannedFrom, episode.plannedTo);
   const isPlayable = isOnAir || episode.audioUrl !== null;
@@ -61,17 +67,13 @@ export const EpisodeRow = memo(function EpisodeRow({
       data-episode-key={episode.key}
       data-planned-from={episode.plannedFrom}
       disablePadding
-      secondaryAction={
-        <FavoriteButton show={show} isFavorite={isFavorite} onToggle={onToggleFavorite} />
-      }
     >
       <ListItemButton
         selected={playback !== null}
         disabled={!isPlayable}
         aria-label={`${action}: ${show.name}, ${spoken.join(', ')}`}
         onClick={() => onPlay(episode, isOnAir, playback !== null)}
-        // Room for the star, so nothing in the row sits under its touch area.
-        sx={{ pr: 7 }}
+        sx={{ minWidth: 0, flex: 1, pr: 1 }}
       >
         <ListItemIcon sx={{ minWidth: 40 }}>
           {playback === 'loading' ? (
@@ -85,6 +87,7 @@ export const EpisodeRow = memo(function EpisodeRow({
           )}
         </ListItemIcon>
         <ListItemText
+          sx={{ minWidth: 0 }}
           primary={show.name}
           secondary={shown.join(' · ')}
           slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
@@ -112,6 +115,23 @@ export const EpisodeRow = memo(function EpisodeRow({
           )
         )}
       </ListItemButton>
+      <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, pr: 2 }}>
+        {!isOnAir && (
+          <IconButton
+            size="large"
+            aria-label={inPlaylist ? t.removePlaylist(show.name) : t.addPlaylist(show.name)}
+            aria-pressed={inPlaylist}
+            onClick={() => togglePlaylist(episode)}
+          >
+            {inPlaylist ? (
+              <PlaylistRemoveRoundedIcon color="primary" />
+            ) : (
+              <PlaylistAddRoundedIcon />
+            )}
+          </IconButton>
+        )}
+        <FavoriteButton show={show} isFavorite={isFavorite} onToggle={onToggleFavorite} />
+      </Box>
     </ListItem>
   );
 });

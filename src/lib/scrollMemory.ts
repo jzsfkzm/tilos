@@ -24,7 +24,7 @@ function isScrollAnchor(value: unknown): value is ScrollAnchor {
   if (typeof value !== 'object' || value === null) return false;
   const { view, key, plannedFrom, offset } = value as Record<string, unknown>;
   return (
-    (view === 'feed' || view === 'favorites') &&
+    (view === 'feed' || view === 'favorites' || view === 'playlist') &&
     typeof key === 'string' &&
     typeof plannedFrom === 'number' &&
     typeof offset === 'number'

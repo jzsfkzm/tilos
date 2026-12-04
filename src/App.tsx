@@ -1,3 +1,6 @@
+import RadioRoundedIcon from '@mui/icons-material/RadioRounded';
+import StarRoundedIcon from '@mui/icons-material/StarRounded';
+import PlaylistPlayRoundedIcon from '@mui/icons-material/PlaylistPlayRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import AppBar from '@mui/material/AppBar';
 import Avatar from '@mui/material/Avatar';
@@ -9,7 +12,10 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { EpisodeList } from './components/EpisodeList';
+import { usePlaylist } from './playlist/playlist';
+import { useNow } from './lib/useNow';
 import { FavoritesView } from './features/favorites/FavoritesView';
 import { DAYS_STEP, daysToReach } from './features/favorites/useFavoriteEpisodes';
 import { EpisodeFeed } from './features/feed/EpisodeFeed';
@@ -33,6 +39,8 @@ const SAVE_SCROLL_AFTER_MS = 150;
 export function App() {
   // Which tab is showing is the page's address: / or /favorites.
   const view = useView();
+  const playlist = usePlaylist();
+  const now = useNow();
   /** A tab is a real link. A plain click on it switches in place rather than loading the page. */
   const follow = (target: View) => (event: MouseEvent) => {
     // With a modifier held the click is the browser's: the link opens in a new tab or window.
@@ -54,6 +62,10 @@ export function App() {
     scrollToRestore.current = null;
     if (anchor && scrollArea.current) restoreAnchor(scrollArea.current, anchor);
   }, []);
+
+  useLayoutEffect(() => {
+    if (view === 'playlist') restoreScroll();
+  }, [view, restoreScroll]);
 
   const shownView = useRef(view);
   useEffect(() => {
@@ -164,14 +176,27 @@ export function App() {
           <Tabs value={view} variant="fullWidth" aria-label={t.views}>
             <Tab
               value="feed"
-              label={t.feedTab}
+              icon={<RadioRoundedIcon />}
+              aria-label={t.feedTab}
+              title={t.feedTab}
               component="a"
               href={VIEW_PATH.feed}
               onClick={follow('feed')}
             />
             <Tab
+              value="playlist"
+              icon={<PlaylistPlayRoundedIcon />}
+              aria-label={t.playlistTab}
+              title={t.playlistTab}
+              component="a"
+              href={VIEW_PATH.playlist}
+              onClick={follow('playlist')}
+            />
+            <Tab
               value="favorites"
-              label={t.favoritesTab}
+              icon={<StarRoundedIcon />}
+              aria-label={t.favoritesTab}
+              title={t.favoritesTab}
               component="a"
               href={VIEW_PATH.favorites}
               onClick={follow('favorites')}
@@ -184,12 +209,18 @@ export function App() {
         <Container maxWidth="md" disableGutters>
           {view === 'feed' ? (
             <EpisodeFeed windows={feedWindows} onLoadMore={loadEarlier} onSettled={restoreScroll} />
-          ) : (
+          ) : view === 'favorites' ? (
             <FavoritesView
               days={favoriteDays}
               onLoadMore={loadEarlierFavorites}
               onSettled={restoreScroll}
             />
+          ) : playlist.length ? (
+            <EpisodeList episodes={playlist} now={now} ordered />
+          ) : (
+            <Typography color="text.secondary" sx={{ p: 4, textAlign: 'center' }}>
+              {t.noPlaylist}
+            </Typography>
           )}
         </Container>
       </Box>

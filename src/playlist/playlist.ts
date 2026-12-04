@@ -1,0 +1,36 @@
+import { useSyncExternalStore } from 'react';
+import type { Episode } from '../api/types';
+import { createPersistentStore } from '../lib/persistentStore';
+
+function isEpisode(value: unknown): value is Episode {
+  if (!value || typeof value !== 'object') return false;
+  const e = value as Episode;
+  return (
+    typeof e.key === 'string' &&
+    typeof e.plannedFrom === 'number' &&
+    typeof e.plannedTo === 'number' &&
+    (typeof e.audioUrl === 'string' || e.audioUrl === null) &&
+    (typeof e.title === 'string' || e.title === null) &&
+    !!e.show &&
+    typeof e.show.id === 'string' &&
+    typeof e.show.name === 'string' &&
+    typeof e.show.alias === 'string'
+  );
+}
+
+export const playlistStore = createPersistentStore<Episode[]>('tilos.playlist.v1', [], (value) =>
+  Array.isArray(value) ? value.filter(isEpisode) : [],
+);
+
+export function togglePlaylist(episode: Episode): void {
+  const current = playlistStore.get();
+  playlistStore.set(
+    current.some((item) => item.key === episode.key)
+      ? current.filter((item) => item.key !== episode.key)
+      : [...current, episode],
+  );
+}
+
+export function usePlaylist(): Episode[] {
+  return useSyncExternalStore(playlistStore.subscribe, playlistStore.get);
+}

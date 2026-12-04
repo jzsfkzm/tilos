@@ -64,6 +64,7 @@ export class Player {
   private progress: PlayerProgress = { currentTime: 0, duration: null };
   private readonly stateListeners = new Set<() => void>();
   private readonly progressListeners = new Set<() => void>();
+  private readonly endedListeners = new Set<(episode: Episode) => void>();
   /** The playback second at which the current episode's position was last saved. */
   private lastSavedSecond = 0;
   /** Where the recording being loaded should start, until the element is known to be there. */
@@ -108,6 +109,11 @@ export class Player {
   readonly subscribeState = (listener: () => void): (() => void) => {
     this.stateListeners.add(listener);
     return () => this.stateListeners.delete(listener);
+  };
+
+  readonly subscribeEnded = (listener: (episode: Episode) => void): (() => void) => {
+    this.endedListeners.add(listener);
+    return () => this.endedListeners.delete(listener);
   };
 
   readonly getProgress = (): PlayerProgress => this.progress;
@@ -287,6 +293,9 @@ export class Player {
     // Heard to the end: there is nothing left to resume.
     this.rememberPosition();
     this.noteLastPlayed(false);
+    const track = this.state.track;
+    if (track?.kind === 'episode')
+      this.endedListeners.forEach((listener) => listener(track.episode));
   };
 
   private readonly onError = (): void => {

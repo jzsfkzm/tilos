@@ -13,10 +13,11 @@ interface EpisodeListProps {
   /** Newest first. */
   episodes: Episode[];
   now: number;
+  ordered?: boolean;
 }
 
 /** Broadcasts under a sticky heading per day, wired to the player and the favorites. */
-export function EpisodeList({ episodes, now }: EpisodeListProps) {
+export function EpisodeList({ episodes, now, ordered = false }: EpisodeListProps) {
   const player = usePlayer();
   const { track, status } = usePlayerState();
   const favorites = useFavorites();
@@ -37,6 +38,25 @@ export function EpisodeList({ episodes, now }: EpisodeListProps) {
     },
     [player],
   );
+
+  if (ordered) {
+    return (
+      <List disablePadding>
+        {episodes.map((episode) => (
+          <EpisodeRow
+            key={episode.key}
+            episode={episode}
+            isOnAir={episode.key === onAirKey}
+            playback={episode.key === currentKey ? status : null}
+            resumeAt={episode.key === currentKey ? null : (positions[episode.key]?.seconds ?? null)}
+            isFavorite={favoriteIds.has(episode.show.id)}
+            onPlay={handlePlay}
+            onToggleFavorite={toggleFavorite}
+          />
+        ))}
+      </List>
+    );
+  }
 
   return (
     <List disablePadding subheader={<li />} sx={{ '& ul': { p: 0 } }}>

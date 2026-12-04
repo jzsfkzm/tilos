@@ -16,6 +16,10 @@ export interface Messages {
   views: string;
   feedTab: string;
   favoritesTab: string;
+  playlistTab: string;
+  noPlaylist: string;
+  addPlaylist: (name: string) => string;
+  removePlaylist: (name: string) => string;
 
   // Live stream
   live: string;
@@ -86,6 +90,10 @@ const hu: Messages = {
   views: 'Nézet',
   feedTab: 'Adások',
   favoritesTab: 'Kedvencek',
+  playlistTab: 'Lista',
+  noPlaylist: 'A lejátszási lista üres.',
+  addPlaylist: (name) => `Hozzáadás a lejátszási listához: ${name}`,
+  removePlaylist: (name) => `Eltávolítás a lejátszási listáról: ${name}`,
 
   live: 'Élő',
   liveBadge: 'ÉLŐ',
@@ -147,6 +155,10 @@ const en: Messages = {
   views: 'View',
   feedTab: 'Broadcasts',
   favoritesTab: 'Favorites',
+  playlistTab: 'Playlist',
+  noPlaylist: 'Your playlist is empty.',
+  addPlaylist: (name) => `Add to playlist: ${name}`,
+  removePlaylist: (name) => `Remove from playlist: ${name}`,
 
   live: 'Live',
   liveBadge: 'LIVE',

@@ -9,9 +9,9 @@ import {
 const STORAGE_KEY = 'tilos.liveStream.v1';
 
 describe('the chosen live quality', () => {
-  test('is 256 kbps MP3 until the listener picks another', () => {
-    expect(liveStreamStore.get()).toBe('mp3-256');
-    expect(liveStreamById(liveStreamStore.get()).url).toBe('https://stream.tilos.hu/tilos');
+  test('is 128 kbps MP3 until the listener picks another', () => {
+    expect(liveStreamStore.get()).toBe('mp3-128');
+    expect(liveStreamById(liveStreamStore.get()).url).toBe('https://stream.tilos.hu/tilos_128.mp3');
   });
 
   test('is saved to localStorage when changed', () => {
@@ -21,12 +21,12 @@ describe('the chosen live quality', () => {
   });
 
   test('is read back from localStorage on the next visit', async () => {
-    localStorage.setItem(STORAGE_KEY, '"mp3-128"');
+    localStorage.setItem(STORAGE_KEY, '"mp3-256"');
 
     // A fresh copy of the module stands in for a page load.
     await jest.isolateModulesAsync(async () => {
       const fresh = await import('./liveStreams');
-      expect(fresh.liveStreamStore.get()).toBe('mp3-128');
+      expect(fresh.liveStreamStore.get()).toBe('mp3-256');
     });
   });
 
@@ -35,13 +35,13 @@ describe('the chosen live quality', () => {
 
     await jest.isolateModulesAsync(async () => {
       const fresh = await import('./liveStreams');
-      expect(fresh.liveStreamStore.get()).toBe('mp3-256');
+      expect(fresh.liveStreamStore.get()).toBe('mp3-128');
     });
   });
 
   test('useLiveStreamId re-renders when the choice changes', () => {
     const { result } = renderHook(() => useLiveStreamId());
-    expect(result.current).toBe('mp3-256');
+    expect(result.current).toBe('mp3-128');
 
     act(() => liveStreamStore.set('opus'));
 

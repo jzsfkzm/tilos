@@ -132,22 +132,22 @@ describe('toggle', () => {
 });
 
 describe('live stream', () => {
-  test('plays the 256 kbps stream when no quality was ever chosen', () => {
+  test('plays the 128 kbps stream when no quality was ever chosen', () => {
     const { audio, player } = setup();
 
     player.playLive();
 
-    expect(audio.element.src).toBe(LIVE_256);
+    expect(audio.element.src).toBe(LIVE_128);
     expect(player.getState()).toEqual({ track: { kind: 'live' }, status: 'loading' });
   });
 
   test('plays the quality the listener chose', () => {
     const { audio, player } = setup();
-    liveStreamStore.set('mp3-128');
+    liveStreamStore.set('mp3-256');
 
     player.playLive();
 
-    expect(audio.element.src).toBe(LIVE_128);
+    expect(audio.element.src).toBe(LIVE_256);
   });
 
   test('moves to the new stream at once when the quality changes while live plays', () => {
@@ -155,9 +155,9 @@ describe('live stream', () => {
     player.playLive();
     audio.startPlaying();
 
-    liveStreamStore.set('mp3-128');
+    liveStreamStore.set('mp3-256');
 
-    expect(audio.element.src).toBe(LIVE_128);
+    expect(audio.element.src).toBe(LIVE_256);
     expect(audio.play).toHaveBeenCalledTimes(2);
     expect(player.getState().status).toBe('loading');
   });
@@ -167,7 +167,7 @@ describe('live stream', () => {
     player.playEpisode(manaMana);
     audio.startPlaying();
 
-    liveStreamStore.set('mp3-128');
+    liveStreamStore.set('mp3-256');
 
     expect(audio.element.src).toBe(manaMana.audioUrl);
     expect(player.getState().status).toBe('playing');
@@ -186,7 +186,7 @@ describe('live stream', () => {
 
     player.toggle();
 
-    expect(audio.element.src).toBe(LIVE_256);
+    expect(audio.element.src).toBe(LIVE_128);
     expect(player.getState().status).toBe('loading');
   });
 
@@ -196,11 +196,11 @@ describe('live stream', () => {
     audio.startPlaying();
     player.toggle();
 
-    liveStreamStore.set('mp3-128');
+    liveStreamStore.set('mp3-256');
     expect(audio.play).toHaveBeenCalledTimes(1);
 
     player.playLive();
-    expect(audio.element.src).toBe(LIVE_128);
+    expect(audio.element.src).toBe(LIVE_256);
   });
 
   test('asked for live while live plays, does not reconnect', () => {
@@ -697,7 +697,7 @@ describe('picking up on the next page load', () => {
 
     const reloaded = setup();
     reloaded.player.restore({ resume: true });
-    expect(reloaded.audio.element.src).toBe(LIVE_256);
+    expect(reloaded.audio.element.src).toBe(LIVE_128);
     expect(reloaded.audio.play).toHaveBeenCalledTimes(1);
   });
 
@@ -770,9 +770,9 @@ test('a disposed player no longer reacts to the element or the stores', () => {
   audio.startPlaying();
 
   player.dispose();
-  liveStreamStore.set('mp3-128');
+  liveStreamStore.set('mp3-256');
   audio.fail();
 
-  expect(audio.element.src).toBe(LIVE_256);
+  expect(audio.element.src).toBe(LIVE_128);
   expect(player.getState().status).toBe('playing');
 });

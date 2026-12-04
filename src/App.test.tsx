@@ -6,6 +6,7 @@ import { mockApi, requestedUrls, serverError } from './test/mockApi';
 import { renderApp } from './test/renderApp';
 
 const LIVE_256 = 'https://stream.tilos.hu/tilos';
+const LIVE_128 = 'https://stream.tilos.hu/tilos_128.mp3';
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 const manaManaShow = makeShow('Mana Mana');
@@ -104,7 +105,7 @@ describe('the episode feed', () => {
       await screen.findByRole('button', { name: /^Élő adás hallgatása: Roadmovie/ }),
     );
 
-    expect(audio.element.src).toBe(LIVE_256);
+    expect(audio.element.src).toBe(LIVE_128);
   });
 
   test('a broadcast whose recording is not published yet cannot be played', async () => {
@@ -266,26 +267,25 @@ describe('the player bar', () => {
 });
 
 describe('the live stream', () => {
-  const LIVE_128 = 'https://stream.tilos.hu/tilos_128.mp3';
   const QUALITY_KEY = 'tilos.liveStream.v1';
 
   const qualityButton = () => screen.getByRole('button', { name: /^Élő adás hangminősége/ });
 
-  test('plays at 256 kbps from the top bar, named after the show on air', async () => {
+  test('plays at 128 kbps from the top bar, named after the show on air', async () => {
     mockApi(EPISODES);
     const { audio, user } = renderApp();
     await screen.findByRole('button', { name: /^Élő adás hallgatása: Roadmovie/ });
 
     await user.click(screen.getByRole('button', { name: 'Élő' }));
 
-    expect(audio.element.src).toBe(LIVE_256);
+    expect(audio.element.src).toBe(LIVE_128);
     const bar = within(screen.getByRole('contentinfo', { name: 'Lejátszó' }));
     expect(bar.getByText('Roadmovie')).toBeVisible();
-    expect(bar.getByText('Élő adás · 256 kbps')).toBeVisible();
+    expect(bar.getByText('Élő adás · 128 kbps')).toBeVisible();
     expect(bar.queryByRole('slider')).not.toBeInTheDocument();
   });
 
-  test('offers the other streams, with 256 kbps chosen to begin with', async () => {
+  test('offers the other streams, with 128 kbps chosen to begin with', async () => {
     jest.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('probably');
     mockApi(EPISODES);
     const { user } = renderApp();
@@ -300,8 +300,8 @@ describe('the live stream', () => {
       'Opus',
     ]);
     expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
-      'true',
       'false',
+      'true',
       'false',
       'false',
     ]);
@@ -312,14 +312,14 @@ describe('the live stream', () => {
     const { audio, user } = renderApp();
 
     await user.click(qualityButton());
-    await user.click(screen.getByRole('menuitemradio', { name: 'MP3 · 128 kbps' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'MP3 · 256 kbps' }));
 
-    expect(localStorage.getItem(QUALITY_KEY)).toBe('"mp3-128"');
-    expect(qualityButton()).toHaveAccessibleName('Élő adás hangminősége: MP3 · 128 kbps');
+    expect(localStorage.getItem(QUALITY_KEY)).toBe('"mp3-256"');
+    expect(qualityButton()).toHaveAccessibleName('Élő adás hangminősége: MP3 · 256 kbps');
 
     await user.click(screen.getByRole('button', { name: 'Élő' }));
 
-    expect(audio.element.src).toBe(LIVE_128);
+    expect(audio.element.src).toBe(LIVE_256);
   });
 
   test('switches stream at once when the quality changes while live plays', async () => {
@@ -329,10 +329,10 @@ describe('the live stream', () => {
     act(() => audio.startPlaying());
 
     await user.click(qualityButton());
-    await user.click(screen.getByRole('menuitemradio', { name: 'MP3 · 128 kbps' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'MP3 · 256 kbps' }));
 
-    expect(audio.element.src).toBe(LIVE_128);
-    expect(await screen.findByText('Élő adás · 128 kbps')).toBeVisible();
+    expect(audio.element.src).toBe(LIVE_256);
+    expect(await screen.findByText('Élő adás · 256 kbps')).toBeVisible();
   });
 
   test('starts with the quality saved on an earlier visit', async () => {
@@ -586,7 +586,7 @@ describe('keyboard shortcuts', () => {
   test('the keys go to the quality menu while it is open', async () => {
     const { audio, user } = await playManaMana();
     await user.click(screen.getByRole('button', { name: /^Élő adás hangminősége/ }));
-    expect(screen.getByRole('menuitemradio', { name: 'MP3 · 256 kbps' })).toHaveFocus();
+    expect(screen.getByRole('menuitemradio', { name: 'MP3 · 128 kbps' })).toHaveFocus();
 
     await user.keyboard('{ArrowRight} ');
 
@@ -721,8 +721,8 @@ describe('loading the page again', () => {
 
     const { audio } = renderApp({ reloaded: true });
 
-    expect(audio.element.src).toBe(LIVE_256);
-    expect(playerBar().getByText('Élő adás · 256 kbps')).toBeVisible();
+    expect(audio.element.src).toBe(LIVE_128);
+    expect(playerBar().getByText('Élő adás · 128 kbps')).toBeVisible();
   });
 });
 

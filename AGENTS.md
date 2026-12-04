@@ -19,7 +19,7 @@ A React and TypeScript player for Tilos Rádió, built with Vite and Material UI
 
 ## Deployment
 
-Production is `https://tilos.rambutan.hu`, served by Apache on `rambutan.hu` from `/var/www/tilos.rambutan.hu`. Apache proxies `/api` to `https://tilos.hu/api`, falls back to `index.html` for app routes, and serves HTTPS through Certbot. Build before deploying. Copy new assets before replacing `index.html`, and retain old hashed assets so already-open pages can still load them. Verify the home page, client routes, and API after deployment. Server administration requires appropriate SSH and sudo access; never put credentials in the repository.
+GitHub Actions deploys pushes to `main`, then semantic-release tags and publishes GitHub release notes without creating commits. The workflow uses the `DEPLOY_SSH_KEY` repository secret and a restricted server key. Production is `https://tilos.rambutan.hu`, served by Apache on `rambutan.hu` from `/var/www/tilos.rambutan.hu`. Apache proxies `/api` to `https://tilos.hu/api`, falls back to `index.html` for app routes, and serves HTTPS through Certbot. Build before deploying. Copy new assets before replacing `index.html`, and retain old hashed assets so already-open pages can still load them. Verify the home page, client routes, and API after deployment. Server administration requires appropriate SSH and sudo access; never put credentials in the repository.
 
 ## Commits
 

@@ -1,0 +1,73 @@
+name: Verify, deploy and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Configure deployment key and host
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/tilos_deploy
+          chmod 600 ~/.ssh/tilos_deploy
+          printf '%s\n' 'rambutan.hu ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICsjT+keo21l1DXgJktf++O8cqPoUkWHyuz/ne0tjv0h' > ~/.ssh/known_hosts
+      - name: Deploy production build
+        run: |
+          set -eu
+          export RSYNC_RSH="ssh -i $HOME/.ssh/tilos_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          rsync -rlt dist/assets/ joco@rambutan.hu:assets/
+          rsync -lt dist/manifest.webmanifest joco@rambutan.hu:manifest.webmanifest
+          rsync -lt dist/index.html joco@rambutan.hu:index.html
+      - name: Verify deployment
+        run: |
+          set -eu
+          curl --fail --silent --show-error https://tilos.rambutan.hu/ -o /tmp/tilos-deployed.html
+          cmp dist/index.html /tmp/tilos-deployed.html
+          curl --fail --silent --show-error https://tilos.rambutan.hu/playlist -o /dev/null
+          curl --fail --silent --show-error https://tilos.rambutan.hu/favorites -o /dev/null
+          curl --fail --silent --show-error 'https://tilos.rambutan.hu/api/show?status=all' -o /dev/null
+      - name: Create semantic release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx semantic-release

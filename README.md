@@ -80,3 +80,17 @@ from it. Two ways around that:
 - `src/i18n`: every text of the interface, in Hungarian and English
 - `src/lib`: Budapest date formatting, list helpers, the local-storage store
 - `src/test`: fixtures, a fake audio element and a stand-in API for tests
+
+## Deployment and releases
+
+GitHub Actions checks every pull request. A push to `main` builds and deploys the site,
+checks its routes and API, then runs semantic-release. The workflow can also be started
+manually on `main` from the Actions tab. It uses the repository's `DEPLOY_SSH_KEY` Actions
+secret; the server restricts that key to uploads into the site's document root. Assets are
+uploaded before the entry page, and older hashed assets are retained.
+
+Semantic-release reads Angular-style commit messages: `feat` creates a minor release,
+`fix` and `perf` create patch releases, and a breaking change creates a major release.
+It creates a Git tag and a GitHub release with generated release notes, without changing
+or committing version files. Commits that don't require a release still deploy. Historical
+commits are counted individually from v1.0.0, with the current app reaching v1.29.0.

@@ -1,0 +1,60 @@
+import {
+  keepPreviousData,
+  queryOptions,
+  useQueries,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { getShowEpisodes } from '../../api/client';
+import type { Episode } from '../../api/types';
+import type { FavoriteShow } from '../../favorites/favorites';
+import { mergeStarted } from '../../lib/episodes';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const SHOW_KEY = ['episodes', 'show'] as const;
+
+function showQuery(alias: string, days: number) {
+  return queryOptions({
+    queryKey: [...SHOW_KEY, alias, days],
+    // The window ends at the moment of each fetch, so a refetch picks up new broadcasts.
+    queryFn: ({ signal }) => {
+      const end = Date.now();
+      return getShowEpisodes(alias, end - days * DAY_MS, end, signal);
+    },
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+    // Going further back refetches a longer window; keep showing the shorter one meanwhile.
+    placeholderData: keepPreviousData,
+  });
+}
+
+function combineShows(results: UseQueryResult<Episode[]>[]) {
+  return {
+    lists: results.flatMap((result) => (result.data ? [result.data] : [])),
+    isBusy: results.some(
+      (result) =>
+        result.isPending || result.isPlaceholderData || (result.isError && result.isFetching),
+    ),
+    isError: results.some((result) => result.isError && !result.isFetching),
+  };
+}
+
+/** The starred shows' broadcasts from the last `days` days, merged newest first. */
+export function useFavoriteEpisodes(favorites: FavoriteShow[], days: number, now: number) {
+  const queryClient = useQueryClient();
+  const { lists, isBusy, isError } = useQueries({
+    queries: favorites.map((show) => showQuery(show.alias, days)),
+    combine: combineShows,
+  });
+  const episodes = useMemo(() => mergeStarted(lists, now), [lists, now]);
+
+  const retry = () =>
+    queryClient.refetchQueries({
+      queryKey: SHOW_KEY,
+      predicate: (query) => query.state.status === 'error',
+    });
+
+  return { episodes, isBusy, isError, retry };
+}

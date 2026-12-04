@@ -338,3 +338,111 @@ describe('the live stream', () => {
     expect(audio.element.src).toBe('https://stream.tilos.hu/tilos_32.mp3');
   });
 });
+
+describe('the favorites tab', () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const longAgo = makeEpisode({
+    show: manaManaShow,
+    from: budapest(3, 15) - 100 * DAY_MS,
+    to: budapest(3, 16, 30) - 100 * DAY_MS,
+    title: 'MANA MANA 1200 - Suefo',
+  });
+
+  /** Opens the app with Mana Mana already starred, on the favorites tab. */
+  async function openFavoritesWithManaMana(episodes = EPISODES) {
+    const fetchMock = mockApi(episodes);
+    const rendered = renderApp();
+    await rendered.user.click(
+      (await screen.findAllByRole('button', { name: 'Kedvenc műsor: Mana Mana' }))[0],
+    );
+    await rendered.user.click(screen.getByRole('tab', { name: 'Kedvencek' }));
+    return { ...rendered, fetchMock };
+  }
+
+  test('explains how to add favorites while there are none', async () => {
+    mockApi(EPISODES);
+    const { user } = renderApp();
+
+    await user.click(screen.getByRole('tab', { name: 'Kedvencek' }));
+
+    expect(screen.getByText(/Még nincs kedvenc műsorod/)).toBeVisible();
+  });
+
+  test('lists the starred shows and only their episodes, newest first', async () => {
+    await openFavoritesWithManaMana();
+
+    const shows = within(screen.getByRole('list', { name: 'Kedvenc műsorok' }));
+    expect(shows.getByText('Mana Mana')).toBeVisible();
+    await screen.findByRole('button', { name: /1213/ });
+    expect(rowNames()).toEqual([
+      'Lejátszás: Mana Mana, 15:00–16:30, MANA MANA 1214 - Urban Vinyl',
+      'Lejátszás: Mana Mana, 15:00–16:30, MANA MANA 1213 - Pitebeat',
+    ]);
+  });
+
+  test("asks the API for each starred show's last 90 days", async () => {
+    const { fetchMock } = await openFavoritesWithManaMana();
+    await screen.findByRole('button', { name: /1213/ });
+
+    expect(requestedUrls(fetchMock)).toContain(
+      `/api/show/mana-mana/episodes?start=${NOW - 90 * DAY_MS}&end=${NOW}`,
+    );
+  });
+
+  test('plays an episode from the list', async () => {
+    const { audio, user } = await openFavoritesWithManaMana();
+
+    await user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ }));
+
+    expect(audio.element.src).toBe(lastWeek.audioUrl);
+  });
+
+  test('reaches 90 days further back on request', async () => {
+    const { user } = await openFavoritesWithManaMana([...EPISODES, longAgo]);
+    await screen.findByRole('button', { name: /1213/ });
+    expect(screen.queryByRole('button', { name: /1200/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Korábbiak betöltése' }));
+
+    expect(
+      await screen.findByRole('button', { name: /^Lejátszás: Mana Mana.*1200/ }),
+    ).toBeVisible();
+  });
+
+  test('removing the last show brings back the explanation and clears storage', async () => {
+    const { user } = await openFavoritesWithManaMana();
+
+    await user.click(screen.getByTitle('Eltávolítás a kedvencek közül: Mana Mana'));
+
+    expect(screen.getByText(/Még nincs kedvenc műsorod/)).toBeVisible();
+    expect(localStorage.getItem('tilos.favorites.v1')).toBe('[]');
+  });
+
+  test('says so when the starred shows have not aired in the period', async () => {
+    mockApi([]);
+    localStorage.setItem(
+      'tilos.favorites.v1',
+      JSON.stringify([{ id: 'id-optimal', alias: 'optimal', name: 'Optimal' }]),
+    );
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tilos.favorites.v1' }));
+    const { user } = renderApp();
+
+    await user.click(screen.getByRole('tab', { name: 'Kedvencek' }));
+
+    expect(
+      await screen.findByText('A kedvenc műsoraidnak nem volt adása az elmúlt 90 napban.'),
+    ).toBeVisible();
+  });
+
+  test('going back to the feed keeps the weeks already loaded', async () => {
+    mockApi(EPISODES);
+    const { user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Korábbiak betöltése' }));
+    await screen.findByRole('button', { name: /1213/ });
+
+    await user.click(screen.getByRole('tab', { name: 'Kedvencek' }));
+    await user.click(screen.getByRole('tab', { name: 'Adások' }));
+
+    expect(screen.getByRole('button', { name: /1213/ })).toBeVisible();
+  });
+});

@@ -1,0 +1,153 @@
+import Forward30RoundedIcon from '@mui/icons-material/Forward30Rounded';
+import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
+import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import Replay10RoundedIcon from '@mui/icons-material/Replay10Rounded';
+import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
+import CircularProgress from '@mui/material/CircularProgress';
+import Container from '@mui/material/Container';
+import IconButton from '@mui/material/IconButton';
+import Paper from '@mui/material/Paper';
+import Slider from '@mui/material/Slider';
+import Typography from '@mui/material/Typography';
+import { useState } from 'react';
+import { useOnAirEpisode } from '../features/feed/useEpisodeFeed';
+import { formatClock, formatShortDateTime } from '../lib/dates';
+import { useNow } from '../lib/useNow';
+import { liveStreamById, useLiveStreamId } from './liveStreams';
+import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, type Track } from './player';
+import { usePlayer, usePlayerProgress, usePlayerState } from './usePlayer';
+
+const tabularNumbers = { fontVariantNumeric: 'tabular-nums' };
+
+/** What is playing and its controls, fixed under the lists. Not rendered until something is played. */
+export function PlayerBar() {
+  const player = usePlayer();
+  const { track, status } = usePlayerState();
+  const { title, subtitle } = useDescription(track);
+  if (!track) return null;
+
+  const isActive = status === 'loading' || status === 'playing';
+  const isEpisode = track.kind === 'episode';
+
+  return (
+    <Paper
+      component="footer"
+      aria-label="Lejátszó"
+      square
+      elevation={8}
+      sx={{
+        px: { xs: 1, sm: 2 },
+        pt: 1,
+        // Clear of the home indicator on phones with no physical button.
+        pb: 'calc(8px + env(safe-area-inset-bottom))',
+        zIndex: 1,
+      }}
+    >
+      <Container maxWidth="md" disableGutters>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <IconButton
+            size="large"
+            color="primary"
+            aria-label={isActive ? 'Szünet' : 'Lejátszás'}
+            onClick={player.toggle}
+          >
+            {status === 'loading' ? (
+              <CircularProgress size={28} />
+            ) : status === 'playing' ? (
+              <PauseRoundedIcon fontSize="large" />
+            ) : (
+              <PlayArrowRoundedIcon fontSize="large" />
+            )}
+          </IconButton>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Typography variant="subtitle2" noWrap>
+              {title}
+            </Typography>
+            {status === 'error' ? (
+              <Typography variant="caption" color="error" role="alert" sx={{ display: 'block' }}>
+                {isEpisode
+                  ? 'Ez az adás nem érhető el az archívumban.'
+                  : 'Az élő adás most nem érhető el.'}
+              </Typography>
+            ) : (
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                {subtitle}
+              </Typography>
+            )}
+          </Box>
+          {isEpisode ? (
+            <>
+              <IconButton
+                aria-label={`Vissza ${SKIP_BACK_SECONDS} másodpercet`}
+                onClick={() => player.skip(-SKIP_BACK_SECONDS)}
+              >
+                <Replay10RoundedIcon />
+              </IconButton>
+              <IconButton
+                aria-label={`Előre ${SKIP_FORWARD_SECONDS} másodpercet`}
+                onClick={() => player.skip(SKIP_FORWARD_SECONDS)}
+              >
+                <Forward30RoundedIcon />
+              </IconButton>
+            </>
+          ) : (
+            <Chip label="ÉLŐ" size="small" color="error" sx={{ mr: 1 }} />
+          )}
+        </Box>
+        {isEpisode && <SeekBar />}
+      </Container>
+    </Paper>
+  );
+}
+
+/** The two lines of text describing the track. For live, the title is the show on air. */
+function useDescription(track: Track | null): { title: string; subtitle: string } {
+  const onAir = useOnAirEpisode(useNow());
+  const liveStream = liveStreamById(useLiveStreamId());
+
+  if (track?.kind === 'episode') {
+    const { show, title, plannedFrom } = track.episode;
+    return {
+      title: show.name,
+      subtitle: [formatShortDateTime(plannedFrom), title].filter(Boolean).join(' · '),
+    };
+  }
+  return {
+    title: onAir?.show.name ?? 'Tilos Rádió',
+    subtitle: `Élő adás · ${liveStream.shortLabel}`,
+  };
+}
+
+/** Position slider for a recording. It seeks once on release, not on every step of a drag. */
+function SeekBar() {
+  const player = usePlayer();
+  const { currentTime, duration } = usePlayerProgress();
+  const [dragTime, setDragTime] = useState<number | null>(null);
+  const shownTime = dragTime ?? currentTime;
+
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1 }}>
+      <Typography variant="caption" sx={tabularNumbers}>
+        {formatClock(shownTime)}
+      </Typography>
+      <Slider
+        size="small"
+        aria-label="Pozíció"
+        min={0}
+        max={duration ?? 0}
+        value={Math.min(shownTime, duration ?? 0)}
+        disabled={duration === null}
+        getAriaValueText={formatClock}
+        onChange={(_, value) => setDragTime(value)}
+        onChangeCommitted={(_, value) => {
+          player.seek(value);
+          setDragTime(null);
+        }}
+      />
+      <Typography variant="caption" sx={tabularNumbers}>
+        {duration === null ? '–:––' : formatClock(duration)}
+      </Typography>
+    </Box>
+  );
+}

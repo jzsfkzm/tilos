@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createPersistentStore } from '../lib/persistentStore';
 
-interface LiveStream {
+interface LiveStreamSpec {
   id: string;
   /** Shown in the quality menu. */
   label: string;
@@ -39,9 +39,11 @@ export const LIVE_STREAMS = [
     url: 'https://stream.tilos.hu/tilos.opus',
     mimeType: 'audio/ogg; codecs="opus"',
   },
-] as const satisfies readonly LiveStream[];
+] as const satisfies readonly LiveStreamSpec[];
 
 export type LiveStreamId = (typeof LIVE_STREAMS)[number]['id'];
+
+export type LiveStream = LiveStreamSpec & { id: LiveStreamId };
 
 export const DEFAULT_LIVE_STREAM_ID: LiveStreamId = 'mp3-256';
 
@@ -64,7 +66,7 @@ export function liveStreamById(id: LiveStreamId): LiveStream {
 export function playableLiveStreams(): LiveStream[] {
   const probe = document.createElement('audio');
   return LIVE_STREAMS.filter(
-    (stream: LiveStream) => !stream.mimeType || probe.canPlayType(stream.mimeType) !== '',
+    (stream: LiveStreamSpec) => !stream.mimeType || probe.canPlayType(stream.mimeType) !== '',
   );
 }
 

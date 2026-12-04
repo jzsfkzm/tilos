@@ -1,0 +1,41 @@
+# Tilos player
+
+A lean local player for [Tilos Rádió](https://tilos.hu):
+
+- **Adások**: every broadcast, newest first, going back a week at a time
+- **Kedvencek**: star a show, then see the newest episodes of the shows you starred
+- **Player**: archived episodes with seeking, and the live stream at a quality you choose
+
+Favorites and the chosen live quality are kept in the browser's local storage.
+
+## Run
+
+```sh
+npm install
+npm run dev            # http://localhost:5173
+npm run dev -- --host  # also reachable from a phone on the same network
+```
+
+The app reads tilos.hu's JSON API through the dev server's `/api` proxy, because the API
+sends no CORS headers. That means it needs `npm run dev` or `npm run preview` to work; a
+static deployment would need a proxy of its own.
+
+## Scripts
+
+| Script                              | What it does                             |
+| ----------------------------------- | ---------------------------------------- |
+| `npm run check`                     | Typecheck, lint, format check and tests  |
+| `npm test` / `npm run test:watch`   | Jest                                     |
+| `npm run lint`                      | ESLint                                   |
+| `npm run format`                    | Prettier, writing changes                |
+| `npm run build` / `npm run preview` | Production build, and serving it locally |
+
+## Where things are
+
+- `src/api`: the tilos.hu client and the episode type
+- `src/player`: the playback engine, the player bar, the live button and its quality menu
+- `src/favorites`: the starred shows
+- `src/features`: the two views, feed and favorites
+- `src/components`: the episode list both views share
+- `src/lib`: Budapest date formatting, list helpers, the local-storage store
+- `src/test`: fixtures, a fake audio element and a stand-in API for tests

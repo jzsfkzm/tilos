@@ -1,16 +1,17 @@
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
 import InstallMobileRoundedIcon from '@mui/icons-material/InstallMobileRounded';
+import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
+import SettingsBrightnessRoundedIcon from '@mui/icons-material/SettingsBrightnessRounded';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Drawer from '@mui/material/Drawer';
-import FormControl from '@mui/material/FormControl';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import FormLabel from '@mui/material/FormLabel';
 import IconButton from '@mui/material/IconButton';
-import Radio from '@mui/material/Radio';
-import RadioGroup from '@mui/material/RadioGroup';
 import { useColorScheme } from '@mui/material/styles';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
 import { languageStore, useLanguage, useMessages } from '../../i18n/language';
 import { install, useInstallOffer } from '../install/installOffer';
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from '../../i18n/messages';
@@ -29,10 +30,10 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
   // MUI keeps the mode itself, in localStorage under "mui-mode".
   const { mode, setMode } = useColorScheme();
   const installOffer = useInstallOffer();
-  const modes: [Mode, string][] = [
-    ['light', t.modeLight],
-    ['dark', t.modeDark],
-    ['system', t.modeSystem],
+  const modes: [Mode, string, ReactNode][] = [
+    ['light', t.modeLight, <LightModeRoundedIcon key="icon" />],
+    ['dark', t.modeDark, <DarkModeRoundedIcon key="icon" />],
+    ['system', t.modeSystem, <SettingsBrightnessRoundedIcon key="icon" />],
   ];
 
   return (
@@ -57,38 +58,52 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         </IconButton>
       </Box>
 
-      <FormControl>
-        <FormLabel id="settings-language">{t.language}</FormLabel>
-        <RadioGroup
-          aria-labelledby="settings-language"
-          value={language}
-          onChange={(_, value) => languageStore.set(value as Language)}
-        >
-          {LANGUAGES.map((code) => (
-            <FormControlLabel
-              key={code}
-              value={code}
-              control={<Radio />}
-              label={LANGUAGE_NAMES[code]}
-              // Each name is in its own language, whatever the interface is in.
-              lang={code}
-            />
-          ))}
-        </RadioGroup>
-      </FormControl>
+      <SectionLabel id="settings-language">{t.language}</SectionLabel>
+      <ToggleButtonGroup
+        exclusive
+        fullWidth
+        color="primary"
+        aria-labelledby="settings-language"
+        value={language}
+        // Pressing the one already chosen reports null; there is always a language.
+        onChange={(_, next: Language | null) => next && languageStore.set(next)}
+      >
+        {LANGUAGES.map((code) => (
+          // Each name is in its own language, whatever the interface is in.
+          <ToggleButton key={code} value={code} lang={code} sx={{ textTransform: 'none' }}>
+            {LANGUAGE_NAMES[code]}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
 
-      <FormControl sx={{ mt: 3 }}>
-        <FormLabel id="settings-mode">{t.mode}</FormLabel>
-        <RadioGroup
-          aria-labelledby="settings-mode"
-          value={mode ?? 'system'}
-          onChange={(_, value) => setMode(value as Mode)}
-        >
-          {modes.map(([value, label]) => (
-            <FormControlLabel key={value} value={value} control={<Radio />} label={label} />
-          ))}
-        </RadioGroup>
-      </FormControl>
+      <SectionLabel id="settings-mode">{t.mode}</SectionLabel>
+      <ToggleButtonGroup
+        exclusive
+        fullWidth
+        color="primary"
+        aria-labelledby="settings-mode"
+        value={mode ?? 'system'}
+        onChange={(_, next: Mode | null) => next && setMode(next)}
+      >
+        {modes.map(([value, label, icon]) => (
+          // Icon over label, and the label free to wrap: three share the drawer's width,
+          // and "Rendszer szerinti" does not fit a third of it on one line.
+          <ToggleButton
+            key={value}
+            value={value}
+            sx={{
+              flexDirection: 'column',
+              gap: 0.5,
+              px: 0.5,
+              textTransform: 'none',
+              lineHeight: 1.2,
+            }}
+          >
+            {icon}
+            {label}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
 
       {/* Here for as long as it can be installed, also after the banner has been closed. */}
       {installOffer === 'prompt' && (
@@ -107,5 +122,19 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         </Typography>
       )}
     </Drawer>
+  );
+}
+
+/** The name of a group of settings, which the group is labelled by. */
+function SectionLabel({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <Typography
+      id={id}
+      variant="body2"
+      color="text.secondary"
+      sx={{ mt: 3, mb: 1, '&:first-of-type': { mt: 0 } }}
+    >
+      {children}
+    </Typography>
   );
 }

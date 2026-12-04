@@ -6,7 +6,9 @@ import { usePlayer } from './usePlayer';
 // Focused controls that need the keys for themselves.
 const TEXT_ENTRY =
   'input:not([type="range"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
-const OPEN_MENU = '[role="menu"], [role="listbox"]';
+// Anything opened over the page (a menu, the search, the settings) has the keyboard to
+// itself: there Space presses the focused button, as it does everywhere but in this app.
+const OVERLAY = '[role="menu"], [role="listbox"], [role="dialog"]';
 const TAB = '[role="tab"]';
 
 function isWithin(target: EventTarget | null, selector: string): boolean {
@@ -19,7 +21,7 @@ function shortcutFor(event: KeyboardEvent, player: Player): (() => void) | null 
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
   const { track } = player.getState();
   // With nothing loaded there is nothing to control, so every key keeps its usual job.
-  if (!track || isWithin(event.target, `${TEXT_ENTRY}, ${OPEN_MENU}`)) return null;
+  if (!track || isWithin(event.target, `${TEXT_ENTRY}, ${OVERLAY}`)) return null;
 
   switch (event.key) {
     case ' ':
@@ -59,7 +61,8 @@ function consume(event: KeyboardEvent): void {
  *
  * The keys are taken in the capture phase and stopped there. Otherwise whatever has focus
  * would act on them as well: Space would "click" the focused button, and the seek slider
- * would step by a second on an arrow. Enter still activates the focused control.
+ * would step by a second on an arrow. Enter still activates the focused control. Text
+ * fields, and anything opened over the page, keep their keys.
  *
  * It also answers the reload key itself while something is playing. A reload the browser
  * performs lands on a page it will not let make sound until it is clicked, so playback

@@ -1335,27 +1335,53 @@ describe('the settings drawer', () => {
     return { ...rendered, drawer: within(await screen.findByRole('dialog', { name })) };
   }
 
-  const checked = (group: HTMLElement) =>
+  const labels = (group: HTMLElement) =>
     within(group)
-      .getAllByRole('radio')
-      .filter((radio) => (radio as HTMLInputElement).checked)
-      .map((radio) => radio.closest('label')?.textContent);
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+  const pressed = (group: HTMLElement) =>
+    within(group)
+      .getAllByRole('button', { pressed: true })
+      .map((button) => button.textContent);
 
-  test('opens from the logo, with the language and the mode to choose', async () => {
+  test('opens from the logo, with toggle buttons for the language and the mode', async () => {
     const { drawer } = await openSettings();
 
-    const language = drawer.getByRole('radiogroup', { name: 'Nyelv' });
-    expect(within(language).getAllByRole('radio')).toHaveLength(2);
-    expect(within(language).getByRole('radio', { name: 'Magyar' })).toBeChecked();
-    expect(within(language).getByRole('radio', { name: 'English' })).not.toBeChecked();
+    const language = drawer.getByRole('group', { name: 'Nyelv' });
+    expect(labels(language)).toEqual(['Magyar', 'English']);
+    expect(pressed(language)).toEqual(['Magyar']);
 
-    const mode = drawer.getByRole('radiogroup', { name: 'Megjelenés' });
-    expect(
-      within(mode)
-        .getAllByRole('radio')
-        .map((radio) => radio.closest('label')?.textContent),
-    ).toEqual(['Nappali', 'Éjszakai', 'Rendszer szerinti']);
-    expect(checked(mode)).toEqual(['Rendszer szerinti']);
+    const mode = drawer.getByRole('group', { name: 'Megjelenés' });
+    expect(labels(mode)).toEqual(['Nappali', 'Éjszakai', 'Rendszer szerinti']);
+    expect(pressed(mode)).toEqual(['Rendszer szerinti']);
+  });
+
+  test('pressing the option already chosen leaves it chosen', async () => {
+    const { drawer, user } = await openSettings();
+
+    await user.click(drawer.getByRole('button', { name: 'Magyar' }));
+    await user.click(drawer.getByRole('button', { name: 'Rendszer szerinti' }));
+
+    expect(pressed(drawer.getByRole('group', { name: 'Nyelv' }))).toEqual(['Magyar']);
+    expect(pressed(drawer.getByRole('group', { name: 'Megjelenés' }))).toEqual([
+      'Rendszer szerinti',
+    ]);
+  });
+
+  test('Space presses a focused option even while something is playing', async () => {
+    const { audio, drawer, user } = await openSettings();
+    await user.click(drawer.getByRole('button', { name: 'Bezárás' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    act(() => audio.startPlaying());
+    await user.click(screen.getByRole('button', { name: 'Beállítások' }));
+    const night = await screen.findByRole('button', { name: 'Éjszakai' });
+    act(() => night.focus());
+
+    await user.keyboard(' ');
+
+    expect(night).toHaveAttribute('aria-pressed', 'true');
+    expect(audio.pause).not.toHaveBeenCalled();
   });
 
   test('its X closes it', async () => {
@@ -1369,7 +1395,7 @@ describe('the settings drawer', () => {
   describe('choosing English', () => {
     async function switchToEnglish() {
       const context = await openSettings();
-      await context.user.click(context.drawer.getByRole('radio', { name: 'English' }));
+      await context.user.click(context.drawer.getByRole('button', { name: 'English' }));
       return context;
     }
 
@@ -1377,14 +1403,14 @@ describe('the settings drawer', () => {
       await switchToEnglish();
 
       const drawer = within(screen.getByRole('dialog', { name: 'Settings' }));
-      const language = drawer.getByRole('radiogroup', { name: 'Language' });
-      expect(checked(language)).toEqual(['English']);
-      expect(within(language).getByRole('radio', { name: 'Magyar' })).toBeInTheDocument();
-      expect(
-        within(drawer.getByRole('radiogroup', { name: 'Mode' }))
-          .getAllByRole('radio')
-          .map((radio) => radio.closest('label')?.textContent),
-      ).toEqual(['Day', 'Night', 'System default']);
+      const language = drawer.getByRole('group', { name: 'Language' });
+      expect(labels(language)).toEqual(['Magyar', 'English']);
+      expect(pressed(language)).toEqual(['English']);
+      expect(labels(drawer.getByRole('group', { name: 'Mode' }))).toEqual([
+        'Day',
+        'Night',
+        'System default',
+      ]);
     });
 
     test('rewords the rest of the interface at once', async () => {
@@ -1455,7 +1481,7 @@ describe('the settings drawer', () => {
     test('and Magyar switches it back', async () => {
       const { user } = await switchToEnglish();
 
-      await user.click(screen.getByRole('radio', { name: 'Magyar' }));
+      await user.click(screen.getByRole('button', { name: 'Magyar' }));
 
       expect(screen.getByRole('dialog', { name: 'Beállítások' })).toBeVisible();
       expect(document.documentElement.lang).toBe('hu');
@@ -1470,34 +1496,40 @@ describe('the settings drawer', () => {
     test('Night makes the page dark and Day makes it light', async () => {
       const { drawer, user } = await openSettings();
 
-      await user.click(drawer.getByRole('radio', { name: 'Éjszakai' }));
+      await user.click(drawer.getByRole('button', { name: 'Éjszakai' }));
       expect(scheme()).toEqual(['dark']);
       expect(localStorage.getItem('mui-mode')).toBe('dark');
 
-      await user.click(drawer.getByRole('radio', { name: 'Nappali' }));
+      await user.click(drawer.getByRole('button', { name: 'Nappali' }));
       expect(scheme()).toEqual(['light']);
       expect(localStorage.getItem('mui-mode')).toBe('light');
     });
 
     test('System default goes back to following the system', async () => {
       const { drawer, user } = await openSettings();
-      await user.click(drawer.getByRole('radio', { name: 'Éjszakai' }));
+      await user.click(drawer.getByRole('button', { name: 'Éjszakai' }));
 
-      await user.click(drawer.getByRole('radio', { name: 'Rendszer szerinti' }));
+      await user.click(drawer.getByRole('button', { name: 'Rendszer szerinti' }));
 
       expect(localStorage.getItem('mui-mode')).toBe('system');
-      expect(drawer.getByRole('radio', { name: 'Rendszer szerinti' })).toBeChecked();
+      expect(drawer.getByRole('button', { name: 'Rendszer szerinti' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
     });
 
     test('is still chosen when the page is loaded again', async () => {
       const page = await openSettings();
-      await page.user.click(page.drawer.getByRole('radio', { name: 'Éjszakai' }));
+      await page.user.click(page.drawer.getByRole('button', { name: 'Éjszakai' }));
       page.closePage();
 
       const { user } = renderApp({ reloaded: true });
       await user.click(screen.getByRole('button', { name: 'Beállítások' }));
 
-      expect(await screen.findByRole('radio', { name: 'Éjszakai' })).toBeChecked();
+      expect(await screen.findByRole('button', { name: 'Éjszakai' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
       expect(scheme()).toEqual(['dark']);
     });
 
@@ -1508,7 +1540,7 @@ describe('the settings drawer', () => {
       document.head.append(themeColor);
       const { drawer, user } = await openSettings();
 
-      await user.click(drawer.getByRole('radio', { name: 'Éjszakai' }));
+      await user.click(drawer.getByRole('button', { name: 'Éjszakai' }));
 
       expect(themeColor).toHaveAttribute('content', '#1e1e1e');
       themeColor.remove();

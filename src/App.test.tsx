@@ -1195,7 +1195,7 @@ describe('searching for a show', () => {
 
     expect(field).toHaveFocus();
     expect(field).toHaveValue('');
-    expect(await screen.findByText('Írd be egy műsor nevét.')).toBeVisible();
+    expect(await screen.findByText('Írd be egy műsor címét!')).toBeVisible();
   });
 
   test('the X closes the modal', async () => {

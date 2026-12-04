@@ -127,7 +127,7 @@ const hu: Messages = {
   searchField: 'Keresés a műsorok között',
   close: 'Bezárás',
   showsLoadFailed: 'Nem sikerült betölteni a műsorokat.',
-  typeShowName: 'Írd be egy műsor nevét.',
+  typeShowName: 'Írd be egy műsor címét!',
   noHits: 'Nincs találat.',
   hits: 'Találatok',
   oldShow: 'régi műsor',

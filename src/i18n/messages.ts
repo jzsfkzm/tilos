@@ -138,7 +138,7 @@ const hu: Messages = {
   mode: 'Megjelenés',
   modeLight: 'Nappali',
   modeDark: 'Éjszakai',
-  modeSystem: 'Rendszer szerinti',
+  modeSystem: 'Automata',
 };
 
 const en: Messages = {
@@ -199,7 +199,7 @@ const en: Messages = {
   mode: 'Mode',
   modeLight: 'Day',
   modeDark: 'Night',
-  modeSystem: 'System default',
+  modeSystem: 'Automatic',
 };
 
 export const MESSAGES: Record<Language, Messages> = { hu, en };

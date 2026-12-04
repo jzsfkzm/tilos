@@ -82,8 +82,8 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         onChange={(_, next: Mode | null) => next && setMode(next)}
       >
         {modes.map(([value, label, icon]) => (
-          // Icon over label, and the label free to wrap: three share the drawer's width,
-          // and "Rendszer szerinti" does not fit a third of it on one line.
+          // Icon over label. Three share the drawer's width, so the labels are set a
+          // little smaller to stay on one line each.
           <ToggleButton
             key={value}
             value={value}
@@ -92,7 +92,8 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
               gap: 0.5,
               px: 0.5,
               textTransform: 'none',
-              lineHeight: 1.2,
+              fontSize: '0.8125rem',
+              whiteSpace: 'nowrap',
             }}
           >
             {icon}

@@ -14,7 +14,7 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
   in Chromium browsers, as does allowing sound or autoplay for the site in the browser's
   site settings
 - **Settings**: the logo opens a drawer for the language (Magyar or English) and the mode
-  (Day, Night or the system's)
+  (Day, Night or Automatic, which follows the system)
 - **Install**: it can be put on a phone's home screen and then opens like an app (see
   below)
 - **Search**: the magnifier opens a search over every show the station has or had, by

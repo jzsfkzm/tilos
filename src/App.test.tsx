@@ -1352,20 +1352,18 @@ describe('the settings drawer', () => {
     expect(pressed(language)).toEqual(['Magyar']);
 
     const mode = drawer.getByRole('group', { name: 'Megjelenés' });
-    expect(labels(mode)).toEqual(['Nappali', 'Éjszakai', 'Rendszer szerinti']);
-    expect(pressed(mode)).toEqual(['Rendszer szerinti']);
+    expect(labels(mode)).toEqual(['Nappali', 'Éjszakai', 'Automata']);
+    expect(pressed(mode)).toEqual(['Automata']);
   });
 
   test('pressing the option already chosen leaves it chosen', async () => {
     const { drawer, user } = await openSettings();
 
     await user.click(drawer.getByRole('button', { name: 'Magyar' }));
-    await user.click(drawer.getByRole('button', { name: 'Rendszer szerinti' }));
+    await user.click(drawer.getByRole('button', { name: 'Automata' }));
 
     expect(pressed(drawer.getByRole('group', { name: 'Nyelv' }))).toEqual(['Magyar']);
-    expect(pressed(drawer.getByRole('group', { name: 'Megjelenés' }))).toEqual([
-      'Rendszer szerinti',
-    ]);
+    expect(pressed(drawer.getByRole('group', { name: 'Megjelenés' }))).toEqual(['Automata']);
   });
 
   test('Space presses a focused option even while something is playing', async () => {
@@ -1409,7 +1407,7 @@ describe('the settings drawer', () => {
       expect(labels(drawer.getByRole('group', { name: 'Mode' }))).toEqual([
         'Day',
         'Night',
-        'System default',
+        'Automatic',
       ]);
     });
 
@@ -1505,14 +1503,14 @@ describe('the settings drawer', () => {
       expect(localStorage.getItem('mui-mode')).toBe('light');
     });
 
-    test('System default goes back to following the system', async () => {
+    test('Automatic goes back to following the system', async () => {
       const { drawer, user } = await openSettings();
       await user.click(drawer.getByRole('button', { name: 'Éjszakai' }));
 
-      await user.click(drawer.getByRole('button', { name: 'Rendszer szerinti' }));
+      await user.click(drawer.getByRole('button', { name: 'Automata' }));
 
       expect(localStorage.getItem('mui-mode')).toBe('system');
-      expect(drawer.getByRole('button', { name: 'Rendszer szerinti' })).toHaveAttribute(
+      expect(drawer.getByRole('button', { name: 'Automata' })).toHaveAttribute(
         'aria-pressed',
         'true',
       );

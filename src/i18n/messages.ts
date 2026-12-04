@@ -3,7 +3,7 @@ export type Language = 'hu' | 'en';
 export const LANGUAGES: readonly Language[] = ['hu', 'en'];
 
 /** What each language calls itself. Shown as is in the language picker, whatever the language. */
-export const LANGUAGE_NAMES: Record<Language, string> = { hu: 'Magyar', en: 'English' };
+export const LANGUAGE_NAMES: Record<Language, string> = { hu: 'magyar', en: 'English' };
 
 /**
  * Every piece of text the interface shows or reads out. The station's own words (show

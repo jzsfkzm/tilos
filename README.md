@@ -13,7 +13,7 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
   first click or key press. Reloading with the keyboard while something plays avoids that
   in Chromium browsers, as does allowing sound or autoplay for the site in the browser's
   site settings
-- **Settings**: the logo opens a drawer for the language (Magyar or English) and the mode
+- **Settings**: the logo opens a drawer for the language (magyar or English) and the mode
   (Day, Night or Automatic, which follows the system)
 - **Install**: it can be put on a phone's home screen and then opens like an app (see
   below)

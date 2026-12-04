@@ -1348,8 +1348,8 @@ describe('the settings drawer', () => {
     const { drawer } = await openSettings();
 
     const language = drawer.getByRole('group', { name: 'Nyelv' });
-    expect(labels(language)).toEqual(['Magyar', 'English']);
-    expect(pressed(language)).toEqual(['Magyar']);
+    expect(labels(language)).toEqual(['magyar', 'English']);
+    expect(pressed(language)).toEqual(['magyar']);
 
     const mode = drawer.getByRole('group', { name: 'Megjelenés' });
     expect(labels(mode)).toEqual(['Nappali', 'Éjszakai', 'Automata']);
@@ -1359,10 +1359,10 @@ describe('the settings drawer', () => {
   test('pressing the option already chosen leaves it chosen', async () => {
     const { drawer, user } = await openSettings();
 
-    await user.click(drawer.getByRole('button', { name: 'Magyar' }));
+    await user.click(drawer.getByRole('button', { name: 'magyar' }));
     await user.click(drawer.getByRole('button', { name: 'Automata' }));
 
-    expect(pressed(drawer.getByRole('group', { name: 'Nyelv' }))).toEqual(['Magyar']);
+    expect(pressed(drawer.getByRole('group', { name: 'Nyelv' }))).toEqual(['magyar']);
     expect(pressed(drawer.getByRole('group', { name: 'Megjelenés' }))).toEqual(['Automata']);
   });
 
@@ -1402,7 +1402,7 @@ describe('the settings drawer', () => {
 
       const drawer = within(screen.getByRole('dialog', { name: 'Settings' }));
       const language = drawer.getByRole('group', { name: 'Language' });
-      expect(labels(language)).toEqual(['Magyar', 'English']);
+      expect(labels(language)).toEqual(['magyar', 'English']);
       expect(pressed(language)).toEqual(['English']);
       expect(labels(drawer.getByRole('group', { name: 'Mode' }))).toEqual([
         'Day',
@@ -1476,10 +1476,10 @@ describe('the settings drawer', () => {
       expect(await modal.findByText("Type a show's name.")).toBeVisible();
     });
 
-    test('and Magyar switches it back', async () => {
+    test('and magyar switches it back', async () => {
       const { user } = await switchToEnglish();
 
-      await user.click(screen.getByRole('button', { name: 'Magyar' }));
+      await user.click(screen.getByRole('button', { name: 'magyar' }));
 
       expect(screen.getByRole('dialog', { name: 'Beállítások' })).toBeVisible();
       expect(document.documentElement.lang).toBe('hu');

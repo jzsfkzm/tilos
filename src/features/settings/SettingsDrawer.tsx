@@ -1,10 +1,8 @@
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
-import InstallMobileRoundedIcon from '@mui/icons-material/InstallMobileRounded';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import SettingsBrightnessRoundedIcon from '@mui/icons-material/SettingsBrightnessRounded';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
 import { useColorScheme } from '@mui/material/styles';
@@ -13,7 +11,6 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 import { languageStore, useLanguage, useMessages } from '../../i18n/language';
-import { install, useInstallOffer } from '../install/installOffer';
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from '../../i18n/messages';
 
 type Mode = 'light' | 'dark' | 'system';
@@ -29,7 +26,6 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
   const language = useLanguage();
   // MUI keeps the mode itself, in localStorage under "mui-mode".
   const { mode, setMode } = useColorScheme();
-  const installOffer = useInstallOffer();
   const modes: [Mode, string, ReactNode][] = [
     ['light', t.modeLight, <LightModeRoundedIcon key="icon" />],
     ['dark', t.modeDark, <DarkModeRoundedIcon key="icon" />],
@@ -104,23 +100,6 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
-
-      {/* Here for as long as it can be installed, also after the banner has been closed. */}
-      {installOffer === 'prompt' && (
-        <Button
-          variant="outlined"
-          startIcon={<InstallMobileRoundedIcon />}
-          onClick={() => void install()}
-          sx={{ mt: 3, textTransform: 'none' }}
-        >
-          {t.installOnHomeScreen}
-        </Button>
-      )}
-      {installOffer === 'manual' && (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
-          {t.installManually}
-        </Typography>
-      )}
     </Drawer>
   );
 }

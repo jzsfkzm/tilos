@@ -15,8 +15,8 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
   site settings
 - **Settings**: the logo opens a drawer for the language (Magyar or English) and the mode
   (Day, Night or the system's)
-- **Install**: it can be put on a phone's home screen and then opens like an app; on a
-  phone it suggests this itself (see below)
+- **Install**: it can be put on a phone's home screen and then opens like an app (see
+  below)
 - **Search**: the magnifier opens a search over every show the station has or had, by
   name; hits can be starred from there
 - **Scroll position**: a reload puts the list back exactly where it was scrolled to,
@@ -41,14 +41,18 @@ static deployment would need a proxy of its own.
 
 ## Installing on a phone
 
-The page is an installable web app. Where the browser allows it, a banner under the top
-bar offers to install it, and the settings drawer keeps an "Install" entry after the
-banner is closed. On an iPhone or iPad, Safari has no install prompt, so the banner
-explains the way through the share menu instead.
+The page is an installable web app: it has a manifest with its name, colours and icons.
+The app itself does not nag about it; the browser does the offering.
 
-Browsers only offer installation on a secure address: `https://…` or `localhost`. The
-address `npm run dev -- --host` prints for other devices (`http://192.168.…`) is neither,
-so on a phone the page works but cannot be installed from it. Two ways around that:
+- **Android** (Chrome, Edge, Samsung Internet): the browser offers it by itself once it
+  judges the page worth it, and "Install app" or "Add to Home screen" is always in its
+  menu.
+- **iPhone and iPad**: Safari never offers it. Use Share, then "Add to Home Screen".
+
+Browsers only treat a page as installable on a secure address: `https://…` or
+`localhost`. The address `npm run dev -- --host` prints for other devices
+(`http://192.168.…`) is neither, so on a phone the page works but cannot be installed
+from it. Two ways around that:
 
 - **Android, by USB**: open `chrome://inspect/#devices` in desktop Chrome, set up port
   forwarding for 5173, and open `http://localhost:5173` on the phone.

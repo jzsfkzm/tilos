@@ -78,13 +78,6 @@ export interface Messages {
   modeLight: string;
   modeDark: string;
   modeSystem: string;
-
-  // Installing on a home screen
-  install: string;
-  installSuggestion: string;
-  /** For Safari on iPhone and iPad, where it can only be done from the share menu. */
-  installManually: string;
-  installOnHomeScreen: string;
 }
 
 const hu: Messages = {
@@ -146,12 +139,6 @@ const hu: Messages = {
   modeLight: 'Nappali',
   modeDark: 'Éjszakai',
   modeSystem: 'Rendszer szerinti',
-
-  install: 'Telepítés',
-  installSuggestion: 'Tedd ki a Tilos Rádiót a kezdőképernyődre, hogy egy koppintással elérd.',
-  installManually:
-    'Tedd ki a kezdőképernyődre: koppints a Megosztás gombra, majd a „Főképernyőhöz adás” pontra.',
-  installOnHomeScreen: 'Telepítés a kezdőképernyőre',
 };
 
 const en: Messages = {
@@ -213,11 +200,6 @@ const en: Messages = {
   modeLight: 'Day',
   modeDark: 'Night',
   modeSystem: 'System default',
-
-  install: 'Install',
-  installSuggestion: 'Add Tilos Rádió to your home screen to open it with one tap.',
-  installManually: 'To add it to your home screen, tap Share, then "Add to Home Screen".',
-  installOnHomeScreen: 'Install on the home screen',
 };
 
 export const MESSAGES: Record<Language, Messages> = { hu, en };

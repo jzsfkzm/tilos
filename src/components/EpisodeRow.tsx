@@ -8,13 +8,14 @@ import Chip from '@mui/material/Chip';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Episode } from '../api/types';
 import type { FavoriteShow } from '../favorites/favorites';
 import { useMessages } from '../i18n/language';
 import { formatClock, formatTimeRange } from '../lib/dates';
 import type { PlayerStatus } from '../player/player';
-import { movePlaylistItem, togglePlaylist, usePlaylist } from '../playlist/playlist';
+import { movePlaylistItem, playlistStore, togglePlaylist, usePlaylist } from '../playlist/playlist';
 import { FavoriteButton } from './FavoriteButton';
 
 export interface EpisodeRowProps {
@@ -47,12 +48,14 @@ export const EpisodeRow = memo(function EpisodeRow({
 }: EpisodeRowProps) {
   const t = useMessages();
   const playlist = usePlaylist();
-  const [dragging, setDragging] = useState(false);
-  const dropTarget = useRef<HTMLElement | null>(null);
-  const clearDropTarget = () => {
-    dropTarget.current?.removeAttribute('data-playlist-drop');
-    dropTarget.current = null;
-  };
+  const [ghost, setGhost] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const stopDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopDrag.current?.(), []);
   const inPlaylist = playlist.some((item) => item.key === episode.key);
   const { show, title } = episode;
   const time = formatTimeRange(episode.plannedFrom, episode.plannedTo);
@@ -71,53 +74,89 @@ export const EpisodeRow = memo(function EpisodeRow({
       data-episode-key={episode.key}
       data-planned-from={episode.plannedFrom}
       disablePadding
-      sx={{
-        '&[data-playlist-drop=before]': { boxShadow: 'inset 0 2px', color: 'primary.main' },
-        '&[data-playlist-drop=after]': { boxShadow: 'inset 0 -2px', color: 'primary.main' },
-      }}
+      sx={{ opacity: ghost ? 0.3 : 1 }}
     >
       {reorder && (
         <IconButton
           aria-label={t.reorderPlaylist(show.name)}
           sx={{
             touchAction: 'none',
-            cursor: dragging ? 'grabbing' : 'grab',
-            opacity: dragging ? 0.5 : 1,
+            cursor: ghost ? 'grabbing' : 'grab',
           }}
           onPointerDown={(event) => {
-            if (event.button !== 0) return;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            setDragging(true);
-          }}
-          onPointerMove={(event) => {
-            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-            const row =
-              document
-                .elementFromPoint(event.clientX, event.clientY)
-                ?.closest<HTMLElement>('[data-episode-key]') ?? null;
-            if (row !== dropTarget.current) {
-              clearDropTarget();
-              if (row && row.dataset.episodeKey !== episode.key) {
-                dropTarget.current = row;
-                row.setAttribute(
-                  'data-playlist-drop',
-                  playlist.findIndex((item) => item.key === row.dataset.episodeKey) >
-                    playlist.findIndex((item) => item.key === episode.key)
-                    ? 'after'
-                    : 'before',
-                );
+            if (event.button !== 0 || stopDrag.current) return;
+            const row = event.currentTarget.closest<HTMLElement>('[data-episode-key]');
+            if (!row) return;
+            const rect = row.getBoundingClientRect();
+            const origin = {
+              x: event.clientX,
+              y: event.clientY,
+              left: rect.left,
+              top: rect.top,
+              width: rect.width,
+              height: rect.height,
+            };
+            const pointerId = event.pointerId;
+            const initialItems = playlistStore.get();
+            let started = false;
+            const move = (pointer: PointerEvent) => {
+              if (pointer.pointerId !== pointerId) return;
+              const dx = pointer.clientX - origin.x;
+              const dy = pointer.clientY - origin.y;
+              if (!started && Math.hypot(dx, dy) < 4) return;
+              started = true;
+              setGhost({
+                left: origin.left + dx,
+                top: origin.top + dy,
+                width: origin.width,
+                height: origin.height,
+              });
+              const target = document
+                .elementFromPoint(pointer.clientX, pointer.clientY)
+                ?.closest<HTMLElement>('[data-episode-key]');
+              const targetKey = target?.dataset.episodeKey;
+              if (!target || !targetKey || targetKey === episode.key) return;
+              const items = playlistStore.get();
+              const from = items.findIndex((item) => item.key === episode.key);
+              const to = items.findIndex((item) => item.key === targetKey);
+              const targetRect = target.getBoundingClientRect();
+              if (
+                from >= 0 &&
+                to >= 0 &&
+                ((to > from && pointer.clientY >= targetRect.top + targetRect.height / 2) ||
+                  (to < from && pointer.clientY <= targetRect.top + targetRect.height / 2))
+              ) {
+                movePlaylistItem(episode.key, targetKey);
               }
-            }
-          }}
-          onPointerUp={() => {
-            const target = dropTarget.current?.dataset.episodeKey;
-            clearDropTarget();
-            setDragging(false);
-            if (target) movePlaylistItem(episode.key, target);
-          }}
-          onPointerCancel={() => {
-            clearDropTarget();
-            setDragging(false);
+            };
+            const cleanup = () => {
+              window.removeEventListener('pointermove', move);
+              window.removeEventListener('pointerup', finish);
+              window.removeEventListener('pointercancel', cancel);
+              stopDrag.current = null;
+            };
+            const finish = (pointer: PointerEvent) => {
+              if (pointer.pointerId !== pointerId) return;
+              cleanup();
+              setGhost(null);
+            };
+            const cancel = (pointer: PointerEvent) => {
+              if (pointer.pointerId !== pointerId) return;
+              const current = playlistStore.get();
+              if (
+                current.length === initialItems.length &&
+                initialItems.every((item) => current.some((entry) => entry.key === item.key))
+              ) {
+                const byKey = new Map(current.map((item) => [item.key, item]));
+                playlistStore.set(initialItems.map((item) => byKey.get(item.key)!));
+              }
+              cleanup();
+              setGhost(null);
+            };
+            stopDrag.current = cleanup;
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', finish);
+            window.addEventListener('pointercancel', cancel);
           }}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -130,6 +169,37 @@ export const EpisodeRow = memo(function EpisodeRow({
           <DragIndicatorRoundedIcon />
         </IconButton>
       )}
+      {ghost &&
+        createPortal(
+          <Box
+            aria-hidden="true"
+            sx={{
+              position: 'fixed',
+              pointerEvents: 'none',
+              zIndex: (theme) => theme.zIndex.modal + 1,
+              left: ghost.left,
+              top: ghost.top,
+              width: ghost.width,
+              height: ghost.height,
+              display: 'flex',
+              alignItems: 'center',
+              bgcolor: 'background.paper',
+              boxShadow: 8,
+              borderRadius: 1,
+              px: 1,
+              gap: 1,
+            }}
+          >
+            <DragIndicatorRoundedIcon color="action" />
+            <ListItemText
+              sx={{ minWidth: 0 }}
+              primary={show.name}
+              secondary={shown.join(' · ')}
+              slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+            />
+          </Box>,
+          document.body,
+        )}
       <ListItemButton
         selected={playback !== null}
         disabled={!isPlayable}

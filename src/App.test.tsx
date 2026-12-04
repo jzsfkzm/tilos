@@ -1595,3 +1595,36 @@ test('queues broadcasts in order and advances when one finishes', async () => {
   });
   expect(screen.getByText('A lejátszási lista üres.')).toBeInTheDocument();
 });
+
+test('moves playlist rows aside during a drag', async () => {
+  mockApi(EPISODES);
+  const { user } = renderApp();
+  await user.click(
+    await screen.findByRole('button', { name: 'Hozzáadás a lejátszási listához: Mana Mana' }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Hozzáadás a lejátszási listához: Optimal' }),
+  );
+  await user.click(screen.getByRole('tab', { name: 'Lista' }));
+  const handle = screen.getByRole('button', { name: /Átrendezés: Mana Mana/ });
+  const target = screen.getByRole('button', { name: /^Lejátszás: Optimal/ }).closest('li')!;
+  target.getBoundingClientRect = () => ({ top: 100, height: 40 }) as DOMRect;
+  const original = document.elementFromPoint;
+  document.elementFromPoint = () => target;
+  const pointer = (type: string, y: number) => {
+    const event = new MouseEvent(type, { bubbles: true, clientY: y, button: 0 });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    return event;
+  };
+  try {
+    fireEvent(handle, pointer('pointerdown', 0));
+    fireEvent(window, pointer('pointermove', 125));
+    expect(rowNames().map((name) => name?.split(',')[0])).toEqual([
+      'Lejátszás: Optimal',
+      'Lejátszás: Mana Mana',
+    ]);
+    fireEvent(window, pointer('pointerup', 125));
+  } finally {
+    document.elementFromPoint = original;
+  }
+});

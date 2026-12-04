@@ -1,4 +1,5 @@
 import AppBar from '@mui/material/AppBar';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Tab from '@mui/material/Tab';
@@ -13,6 +14,10 @@ import { PlayerBar } from './player/PlayerBar';
 
 type View = 'feed' | 'favorites';
 
+// The station's own mark, the one in tilos.hu's header. It is loaded from there rather
+// than copied into this repo: it is theirs, and this way it follows any redesign.
+const LOGO_URL = 'https://tilos.hu/tilos_radio_logo_round.svg';
+
 export function App() {
   const [view, setView] = useState<View>('feed');
   // Kept here rather than in the feed so the weeks already loaded survive a visit to the other tab.
@@ -25,6 +30,23 @@ export function App() {
       <AppBar position="static" color="default" elevation={1}>
         <Container maxWidth="md" disableGutters>
           <Toolbar>
+            {/* Decorative: the heading beside it already names the station. The mark is
+                white line art, so it sits on a dark disc in both colour schemes. */}
+            <Avatar
+              src={LOGO_URL}
+              alt=""
+              sx={{
+                width: { xs: 36, sm: 40 },
+                height: { xs: 36, sm: 40 },
+                mr: { xs: 1, sm: 1.5 },
+                bgcolor: '#202020',
+                color: 'common.white',
+                fontSize: '1rem',
+              }}
+              slotProps={{ img: { sx: { objectFit: 'contain', p: '15%' } } }}
+            >
+              {/* Shown only if the image cannot be loaded. */}T
+            </Avatar>
             <Typography variant="h6" component="h1" noWrap sx={{ flexGrow: 1 }}>
               Tilos Rádió
             </Typography>

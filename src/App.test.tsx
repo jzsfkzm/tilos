@@ -50,11 +50,17 @@ beforeEach(() => {
   jest.spyOn(Date, 'now').mockReturnValue(NOW);
 });
 
-test('shows the station name', () => {
+test('shows the station name beside its logo', () => {
   mockApi([]);
   renderApp();
 
-  expect(screen.getByRole('heading', { name: 'Tilos Rádió' })).toBeInTheDocument();
+  const topBar = within(screen.getByRole('banner'));
+  expect(topBar.getByRole('heading', { name: 'Tilos Rádió' })).toBeInTheDocument();
+  // The logo has no text of its own, so it does not repeat the heading to screen readers.
+  expect(topBar.getByRole('presentation')).toHaveAttribute(
+    'src',
+    'https://tilos.hu/tilos_radio_logo_round.svg',
+  );
 });
 
 describe('the episode feed', () => {

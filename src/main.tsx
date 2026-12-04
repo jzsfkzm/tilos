@@ -2,11 +2,14 @@ import { QueryClient } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { initializeAnalytics } from './analytics/analytics';
 import { AppProviders } from './AppProviders';
 import { lastPlayedStore } from './player/lastPlayed';
 import { liveStreamStore } from './player/liveStreams';
 import { Player } from './player/player';
 import { positionsStore } from './player/positions';
+
+initializeAnalytics(import.meta.env.PROD, window.location.hostname);
 
 const player = new Player(new Audio(), {
   liveStream: liveStreamStore,

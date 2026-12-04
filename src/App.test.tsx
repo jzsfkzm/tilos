@@ -1609,7 +1609,7 @@ test('moves playlist rows aside during a drag', async () => {
   const handle = screen.getByRole('button', { name: /Átrendezés: Mana Mana/ });
   const target = screen.getByRole('button', { name: /^Lejátszás: Optimal/ }).closest('li')!;
   target.getBoundingClientRect = () => ({ top: 100, height: 40 }) as DOMRect;
-  const original = document.elementFromPoint;
+  const original = document.elementFromPoint?.bind(document);
   document.elementFromPoint = () => target;
   const pointer = (type: string, y: number) => {
     const event = new MouseEvent(type, { bubbles: true, clientY: y, button: 0 });

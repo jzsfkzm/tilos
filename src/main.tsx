@@ -3,11 +3,24 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { AppProviders } from './AppProviders';
+import { lastPlayedStore } from './player/lastPlayed';
 import { liveStreamStore } from './player/liveStreams';
 import { Player } from './player/player';
 import { positionsStore } from './player/positions';
 
-const player = new Player(new Audio(), liveStreamStore, positionsStore);
+const player = new Player(new Audio(), {
+  liveStream: liveStreamStore,
+  positions: positionsStore,
+  lastPlayed: lastPlayedStore,
+});
+
+// Put back what was on. After a reload it also carries on playing; on a fresh visit it
+// waits for a press, since sound starting unasked in a newly opened tab would be a surprise.
+const reloaded = performance
+  .getEntriesByType('navigation')
+  .some((entry) => (entry as PerformanceNavigationTiming).type === 'reload');
+player.restore({ resume: reloaded });
+
 // Closing or reloading the tab gives no pause to save on, so save on the way out.
 window.addEventListener('pagehide', player.rememberPosition);
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });

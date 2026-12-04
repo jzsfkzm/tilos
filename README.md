@@ -6,10 +6,12 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
 - **Kedvencek**: star a show, then see the newest episodes of the shows you starred
 - **Player**: archived episodes with seeking, and the live stream at a quality you choose
 - **Resume**: each episode carries on where you left it, and its row shows the position
+- **Reload**: reloading the page carries on with the broadcast that was on; a fresh visit
+  shows it paused, ready to continue
 - **Keyboard**: Space pauses and resumes, → skips ahead 30 seconds, ← skips back 10
 
-Favorites, the chosen live quality and the position in each episode are kept in the
-browser's local storage.
+Favorites, the chosen live quality, the position in each episode and the last broadcast
+played are kept in the browser's local storage.
 
 ## Run
 

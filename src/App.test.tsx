@@ -651,3 +651,75 @@ describe('resuming episodes', () => {
     expect(audio.element.currentTime).toBe(3723);
   });
 });
+
+describe('loading the page again', () => {
+  /** A page load that plays Mana Mana to 12:34 and is then closed while still playing. */
+  async function playManaManaThenClose() {
+    const page = renderApp();
+    await page.user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    act(() => {
+      page.audio.startPlaying();
+      page.audio.advanceTo(754);
+    });
+    page.closePage();
+  }
+
+  const playerBar = () => within(screen.getByRole('contentinfo', { name: 'Lejátszó' }));
+
+  test('a reload carries on with the same broadcast where it was', async () => {
+    mockApi(EPISODES);
+    await playManaManaThenClose();
+
+    const { audio } = renderApp({ reloaded: true });
+
+    expect(playerBar().getByText('Mana Mana')).toBeVisible();
+    expect(playerBar().getByText('12:34')).toBeVisible();
+    expect(audio.element.src).toBe(manaMana.audioUrl);
+    expect(audio.element.currentTime).toBe(754);
+    expect(audio.play).toHaveBeenCalledTimes(1);
+  });
+
+  test('a fresh visit shows the last broadcast paused, and one press continues it', async () => {
+    mockApi(EPISODES);
+    await playManaManaThenClose();
+
+    const { audio, user } = renderApp();
+
+    expect(playerBar().getByText('Mana Mana')).toBeVisible();
+    expect(playerBar().getByText('12:34')).toBeVisible();
+    expect(audio.play).not.toHaveBeenCalled();
+
+    await user.click(playerBar().getByRole('button', { name: 'Lejátszás' }));
+
+    expect(audio.element.src).toBe(manaMana.audioUrl);
+    expect(audio.element.currentTime).toBe(754);
+    expect(audio.play).toHaveBeenCalledTimes(1);
+  });
+
+  test('the restored broadcast is the highlighted row in the list', async () => {
+    mockApi(EPISODES);
+    await playManaManaThenClose();
+
+    renderApp();
+
+    // The loaded row carries no "folytatás" mark: its position is in the player bar.
+    expect(
+      await screen.findByRole('button', {
+        name: 'Lejátszás: Mana Mana, 15:00–16:30, MANA MANA 1214 - Urban Vinyl',
+      }),
+    ).toHaveClass('Mui-selected');
+  });
+
+  test('a reload carries on with the live stream', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await page.user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    act(() => page.audio.startPlaying());
+    page.closePage();
+
+    const { audio } = renderApp({ reloaded: true });
+
+    expect(audio.element.src).toBe(LIVE_256);
+    expect(playerBar().getByText('Élő adás · 256 kbps')).toBeVisible();
+  });
+});

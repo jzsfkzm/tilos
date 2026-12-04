@@ -1,7 +1,7 @@
-import { createFakeAudio } from '../test/fakeAudio';
 import { budapest, makeEpisode } from '../test/fixtures';
+import { createTestPlayer as setup } from '../test/testPlayer';
+import { lastPlayedStore } from './lastPlayed';
 import { liveStreamStore } from './liveStreams';
-import { Player } from './player';
 import { positionsStore } from './positions';
 
 const LIVE_256 = 'https://stream.tilos.hu/tilos';
@@ -9,12 +9,6 @@ const LIVE_128 = 'https://stream.tilos.hu/tilos_128.mp3';
 
 const manaMana = makeEpisode({ show: 'Mana Mana', from: budapest(3, 15), to: budapest(3, 16, 30) });
 const optimal = makeEpisode({ show: 'Optimal', from: budapest(4, 0), to: budapest(4, 3) });
-
-function setup() {
-  const audio = createFakeAudio();
-  const player = new Player(audio.element, liveStreamStore, positionsStore);
-  return { audio, player };
-}
 
 test('nothing is loaded to begin with', () => {
   const { player } = setup();
@@ -522,4 +516,185 @@ describe('remembering where each episode was left', () => {
 
     expect(positionsStore.get()).toEqual({});
   });
+});
+
+describe('picking up on the next page load', () => {
+  const NOT_ALLOWED = () => new DOMException('needs a user gesture', 'NotAllowedError');
+
+  /** A first page load that plays the episode up to a position and leaves it playing. */
+  function leavePlaying(episode: typeof manaMana, seconds: number) {
+    const visit = setup();
+    visit.player.playEpisode(episode);
+    visit.audio.startPlaying();
+    visit.audio.advanceTo(seconds);
+    visit.player.rememberPosition();
+    return visit;
+  }
+
+  test('there is nothing to put back on a first visit', () => {
+    const { audio, player } = setup();
+
+    player.restore({ resume: true });
+
+    expect(player.getState()).toEqual({ track: null, status: 'idle' });
+    expect(audio.play).not.toHaveBeenCalled();
+  });
+
+  test('puts the last episode back, paused where it was left, without fetching it', () => {
+    leavePlaying(manaMana, 300);
+    const { audio, player } = setup();
+
+    player.restore({ resume: false });
+
+    expect(player.getState()).toEqual({
+      track: { kind: 'episode', episode: manaMana, url: manaMana.audioUrl },
+      status: 'paused',
+    });
+    expect(player.getProgress()).toEqual({ currentTime: 300, duration: null });
+    expect(audio.element.hasAttribute('src')).toBe(false);
+    expect(audio.play).not.toHaveBeenCalled();
+  });
+
+  test('pressing play on the restored episode loads it at that position', () => {
+    leavePlaying(manaMana, 300);
+    const { audio, player } = setup();
+    player.restore({ resume: false });
+
+    player.toggle();
+
+    expect(audio.element.src).toBe(manaMana.audioUrl);
+    expect(audio.element.currentTime).toBe(300);
+    expect(audio.play).toHaveBeenCalledTimes(1);
+    expect(player.getState().status).toBe('loading');
+  });
+
+  test('after a reload, carries straight on if it was playing', () => {
+    leavePlaying(manaMana, 300);
+    const { audio, player } = setup();
+
+    player.restore({ resume: true });
+
+    expect(audio.element.src).toBe(manaMana.audioUrl);
+    expect(audio.element.currentTime).toBe(300);
+    expect(audio.play).toHaveBeenCalledTimes(1);
+  });
+
+  test('after a reload, stays paused if it was paused', () => {
+    const firstVisit = leavePlaying(manaMana, 300);
+    firstVisit.player.toggle();
+    const { audio, player } = setup();
+
+    player.restore({ resume: true });
+
+    expect(audio.play).not.toHaveBeenCalled();
+    expect(player.getState().status).toBe('paused');
+    expect(player.getProgress().currentTime).toBe(300);
+  });
+
+  test('stays paused, one press from playing, when the browser will not start unasked', async () => {
+    leavePlaying(manaMana, 300);
+    const { audio, player } = setup();
+    audio.play.mockRejectedValueOnce(NOT_ALLOWED());
+
+    player.restore({ resume: true });
+    await Promise.resolve();
+
+    expect(player.getState().status).toBe('paused');
+
+    player.toggle();
+
+    expect(audio.play).toHaveBeenCalledTimes(2);
+    expect(audio.element.currentTime).toBe(300);
+  });
+
+  test('puts the live stream back too', () => {
+    const firstVisit = setup();
+    firstVisit.player.playLive();
+    firstVisit.audio.startPlaying();
+
+    const paused = setup();
+    paused.player.restore({ resume: false });
+    expect(paused.player.getState()).toEqual({ track: { kind: 'live' }, status: 'paused' });
+    expect(paused.audio.play).not.toHaveBeenCalled();
+
+    const reloaded = setup();
+    reloaded.player.restore({ resume: true });
+    expect(reloaded.audio.element.src).toBe(LIVE_256);
+    expect(reloaded.audio.play).toHaveBeenCalledTimes(1);
+  });
+
+  test('an episode that had finished comes back paused at its start', () => {
+    const firstVisit = leavePlaying(manaMana, 5390);
+    firstVisit.audio.reportDuration(5400);
+    firstVisit.audio.finish();
+    const { audio, player } = setup();
+
+    player.restore({ resume: true });
+
+    expect(audio.play).not.toHaveBeenCalled();
+    expect(player.getState()).toMatchObject({ track: { episode: manaMana }, status: 'paused' });
+    expect(player.getProgress().currentTime).toBe(0);
+  });
+
+  test('keeps the restored position when another episode is chosen instead', () => {
+    leavePlaying(manaMana, 300);
+    const { player } = setup();
+    player.restore({ resume: false });
+
+    player.playEpisode(optimal);
+
+    expect(positionsStore.get()[manaMana.key]?.seconds).toBe(300);
+  });
+
+  test('keeps the restored position when the page closes again before anything is played', () => {
+    leavePlaying(manaMana, 300);
+    const { player } = setup();
+    player.restore({ resume: false });
+
+    player.rememberPosition();
+
+    expect(positionsStore.get()[manaMana.key]?.seconds).toBe(300);
+  });
+
+  test('skipping before playing moves on from the restored position', () => {
+    leavePlaying(manaMana, 300);
+    const { audio, player } = setup();
+    player.restore({ resume: false });
+
+    player.skip(30);
+    player.toggle();
+
+    expect(audio.element.currentTime).toBe(330);
+  });
+
+  test('records what is loaded and whether it is playing', () => {
+    const { audio, player } = setup();
+    expect(lastPlayedStore.get()).toBeNull();
+
+    player.playEpisode(manaMana);
+    audio.startPlaying();
+    expect(lastPlayedStore.get()).toMatchObject({ track: { episode: manaMana }, playing: true });
+
+    player.toggle();
+    expect(lastPlayedStore.get()).toMatchObject({ track: { episode: manaMana }, playing: false });
+
+    player.toggle();
+    expect(lastPlayedStore.get()?.playing).toBe(true);
+
+    player.playLive();
+    expect(lastPlayedStore.get()).toEqual({ track: { kind: 'live' }, playing: true });
+  });
+});
+
+test('a disposed player no longer reacts to the element or the stores', () => {
+  const { audio, player } = setup();
+  player.playLive();
+  audio.startPlaying();
+
+  player.dispose();
+  liveStreamStore.set('mp3-128');
+  audio.fail();
+
+  expect(audio.element.src).toBe(LIVE_256);
+  expect(player.getState().status).toBe('playing');
 });

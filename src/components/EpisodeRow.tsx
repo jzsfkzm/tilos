@@ -1,3 +1,4 @@
+import DragIndicatorRoundedIcon from '@mui/icons-material/DragIndicatorRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
 import PlaylistRemoveRoundedIcon from '@mui/icons-material/PlaylistRemoveRounded';
@@ -7,13 +8,13 @@ import Chip from '@mui/material/Chip';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
-import { memo } from 'react';
+import { memo, useRef, useState } from 'react';
 import type { Episode } from '../api/types';
 import type { FavoriteShow } from '../favorites/favorites';
 import { useMessages } from '../i18n/language';
 import { formatClock, formatTimeRange } from '../lib/dates';
 import type { PlayerStatus } from '../player/player';
-import { togglePlaylist, usePlaylist } from '../playlist/playlist';
+import { movePlaylistItem, togglePlaylist, usePlaylist } from '../playlist/playlist';
 import { FavoriteButton } from './FavoriteButton';
 
 export interface EpisodeRowProps {
@@ -25,6 +26,7 @@ export interface EpisodeRowProps {
   /** Seconds into the recording where the listener left it, or null if there is nothing to resume. */
   resumeAt: number | null;
   isFavorite: boolean;
+  reorder?: boolean;
   onPlay: (episode: Episode, isOnAir: boolean) => void;
   onToggleFavorite: (show: FavoriteShow) => void;
 }
@@ -39,11 +41,19 @@ export const EpisodeRow = memo(function EpisodeRow({
   playback,
   resumeAt,
   isFavorite,
+  reorder,
   onPlay,
   onToggleFavorite,
 }: EpisodeRowProps) {
   const t = useMessages();
-  const inPlaylist = usePlaylist().some((item) => item.key === episode.key);
+  const playlist = usePlaylist();
+  const [dragging, setDragging] = useState(false);
+  const dropTarget = useRef<HTMLElement | null>(null);
+  const clearDropTarget = () => {
+    dropTarget.current?.removeAttribute('data-playlist-drop');
+    dropTarget.current = null;
+  };
+  const inPlaylist = playlist.some((item) => item.key === episode.key);
   const { show, title } = episode;
   const time = formatTimeRange(episode.plannedFrom, episode.plannedTo);
   const isPlayable = isOnAir || episode.audioUrl !== null;
@@ -61,7 +71,65 @@ export const EpisodeRow = memo(function EpisodeRow({
       data-episode-key={episode.key}
       data-planned-from={episode.plannedFrom}
       disablePadding
+      sx={{
+        '&[data-playlist-drop=before]': { boxShadow: 'inset 0 2px', color: 'primary.main' },
+        '&[data-playlist-drop=after]': { boxShadow: 'inset 0 -2px', color: 'primary.main' },
+      }}
     >
+      {reorder && (
+        <IconButton
+          aria-label={t.reorderPlaylist(show.name)}
+          sx={{
+            touchAction: 'none',
+            cursor: dragging ? 'grabbing' : 'grab',
+            opacity: dragging ? 0.5 : 1,
+          }}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setDragging(true);
+          }}
+          onPointerMove={(event) => {
+            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+            const row =
+              document
+                .elementFromPoint(event.clientX, event.clientY)
+                ?.closest<HTMLElement>('[data-episode-key]') ?? null;
+            if (row !== dropTarget.current) {
+              clearDropTarget();
+              if (row && row.dataset.episodeKey !== episode.key) {
+                dropTarget.current = row;
+                row.setAttribute(
+                  'data-playlist-drop',
+                  playlist.findIndex((item) => item.key === row.dataset.episodeKey) >
+                    playlist.findIndex((item) => item.key === episode.key)
+                    ? 'after'
+                    : 'before',
+                );
+              }
+            }
+          }}
+          onPointerUp={() => {
+            const target = dropTarget.current?.dataset.episodeKey;
+            clearDropTarget();
+            setDragging(false);
+            if (target) movePlaylistItem(episode.key, target);
+          }}
+          onPointerCancel={() => {
+            clearDropTarget();
+            setDragging(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            const index = playlist.findIndex((item) => item.key === episode.key);
+            const target = playlist[index + (event.key === 'ArrowUp' ? -1 : 1)];
+            if (target) movePlaylistItem(episode.key, target.key);
+          }}
+        >
+          <DragIndicatorRoundedIcon />
+        </IconButton>
+      )}
       <ListItemButton
         selected={playback !== null}
         disabled={!isPlayable}

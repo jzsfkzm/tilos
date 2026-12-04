@@ -31,6 +31,17 @@ export function togglePlaylist(episode: Episode): void {
   );
 }
 
+export function movePlaylistItem(key: string, targetKey: string): void {
+  const items = playlistStore.get();
+  const index = items.findIndex((item) => item.key === key);
+  const target = items.findIndex((item) => item.key === targetKey);
+  if (index < 0 || target < 0 || index === target) return;
+  const next = [...items];
+  const [item] = next.splice(index, 1);
+  next.splice(target, 0, item);
+  playlistStore.set(next);
+}
+
 export function usePlaylist(): Episode[] {
   return useSyncExternalStore(playlistStore.subscribe, playlistStore.get);
 }

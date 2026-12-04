@@ -1576,13 +1576,19 @@ test('queues broadcasts in order and advances when one finishes', async () => {
     'Lejátszás: Mana Mana',
     'Lejátszás: Optimal',
   ]);
-  await user.click(screen.getByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+  screen.getByRole('button', { name: /Átrendezés: Optimal/ }).focus();
+  await user.keyboard('{ArrowUp}');
+  expect(rowNames().map((name) => name?.split(',')[0])).toEqual([
+    'Lejátszás: Optimal',
+    'Lejátszás: Mana Mana',
+  ]);
+  await user.click(screen.getByRole('button', { name: /^Lejátszás: Optimal/ }));
   act(() => {
     audio.startPlaying();
     audio.finish();
   });
-  expect(audio.element.src).toBe(optimal.audioUrl);
-  expect(rowNames().some((name) => name?.includes('Mana Mana'))).toBe(false);
+  expect(audio.element.src).toBe(manaMana.audioUrl);
+  expect(rowNames().some((name) => name?.includes('Optimal'))).toBe(false);
   act(() => {
     audio.startPlaying();
     audio.finish();

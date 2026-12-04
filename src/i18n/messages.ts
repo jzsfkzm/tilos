@@ -18,6 +18,7 @@ export interface Messages {
   favoritesTab: string;
   playlistTab: string;
   noPlaylist: string;
+  reorderPlaylist: (name: string) => string;
   addPlaylist: (name: string) => string;
   removePlaylist: (name: string) => string;
 
@@ -92,6 +93,7 @@ const hu: Messages = {
   favoritesTab: 'Kedvencek',
   playlistTab: 'Lista',
   noPlaylist: 'A lejátszási lista üres.',
+  reorderPlaylist: (name) => `Átrendezés: ${name}. Használd a fel és le nyilakat.`,
   addPlaylist: (name) => `Hozzáadás a lejátszási listához: ${name}`,
   removePlaylist: (name) => `Eltávolítás a lejátszási listáról: ${name}`,
 
@@ -157,6 +159,7 @@ const en: Messages = {
   favoritesTab: 'Favorites',
   playlistTab: 'Playlist',
   noPlaylist: 'Your playlist is empty.',
+  reorderPlaylist: (name) => `Reorder: ${name}. Use the up and down arrows.`,
   addPlaylist: (name) => `Add to playlist: ${name}`,
   removePlaylist: (name) => `Remove from playlist: ${name}`,
 

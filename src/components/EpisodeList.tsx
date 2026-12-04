@@ -45,6 +45,7 @@ export function EpisodeList({ episodes, now, ordered = false }: EpisodeListProps
           <EpisodeRow
             key={episode.key}
             episode={episode}
+            reorder
             isOnAir={episode.key === onAirKey}
             playback={episode.key === currentKey ? status : null}
             resumeAt={episode.key === currentKey ? null : (positions[episode.key]?.seconds ?? null)}

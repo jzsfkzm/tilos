@@ -48,7 +48,7 @@ export function App() {
               {/* Shown only if the image cannot be loaded. */}T
             </Avatar>
             <Typography variant="h6" component="h1" noWrap sx={{ flexGrow: 1 }}>
-              Tilos Rádió
+              Tilos Rádió 90.3
             </Typography>
             <LiveButton />
           </Toolbar>

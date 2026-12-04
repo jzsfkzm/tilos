@@ -55,7 +55,7 @@ test('shows the station name beside its logo', () => {
   renderApp();
 
   const topBar = within(screen.getByRole('banner'));
-  expect(topBar.getByRole('heading', { name: 'Tilos Rádió' })).toBeInTheDocument();
+  expect(topBar.getByRole('heading', { name: 'Tilos Rádió 90.3' })).toBeInTheDocument();
   // The logo has no text of its own, so it does not repeat the heading to screen readers.
   expect(topBar.getByRole('presentation')).toHaveAttribute(
     'src',
@@ -274,7 +274,7 @@ describe('the live stream', () => {
     const { audio, user } = renderApp();
     await screen.findByRole('button', { name: /^Élő adás hallgatása: Roadmovie/ });
 
-    await user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    await user.click(screen.getByRole('button', { name: 'Élő' }));
 
     expect(audio.element.src).toBe(LIVE_256);
     const bar = within(screen.getByRole('contentinfo', { name: 'Lejátszó' }));
@@ -315,7 +315,7 @@ describe('the live stream', () => {
     expect(localStorage.getItem(QUALITY_KEY)).toBe('"mp3-128"');
     expect(qualityButton()).toHaveAccessibleName('Élő adás hangminősége: MP3 · 128 kbps');
 
-    await user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    await user.click(screen.getByRole('button', { name: 'Élő' }));
 
     expect(audio.element.src).toBe(LIVE_128);
   });
@@ -323,7 +323,7 @@ describe('the live stream', () => {
   test('switches stream at once when the quality changes while live plays', async () => {
     mockApi(EPISODES);
     const { audio, user } = renderApp();
-    await user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    await user.click(screen.getByRole('button', { name: 'Élő' }));
     act(() => audio.startPlaying());
 
     await user.click(qualityButton());
@@ -339,7 +339,7 @@ describe('the live stream', () => {
     mockApi(EPISODES);
     const { audio, user } = renderApp();
 
-    await user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    await user.click(screen.getByRole('button', { name: 'Élő' }));
 
     expect(audio.element.src).toBe('https://stream.tilos.hu/tilos_32.mp3');
   });
@@ -548,7 +548,7 @@ describe('keyboard shortcuts', () => {
   test('the arrows do nothing during the live stream, which cannot be seeked', async () => {
     mockApi(EPISODES);
     const { audio, user } = renderApp();
-    await user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    await user.click(screen.getByRole('button', { name: 'Élő' }));
     act(() => {
       audio.startPlaying();
       audio.advanceTo(100);
@@ -562,7 +562,7 @@ describe('keyboard shortcuts', () => {
   test('Space pauses the live stream too', async () => {
     mockApi(EPISODES);
     const { audio, user } = renderApp();
-    await user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    await user.click(screen.getByRole('button', { name: 'Élő' }));
     act(() => audio.startPlaying());
 
     await user.keyboard(' ');
@@ -713,7 +713,7 @@ describe('loading the page again', () => {
   test('a reload carries on with the live stream', async () => {
     mockApi(EPISODES);
     const page = renderApp();
-    await page.user.click(screen.getByRole('button', { name: 'Élő adás' }));
+    await page.user.click(screen.getByRole('button', { name: 'Élő' }));
     act(() => page.audio.startPlaying());
     page.closePage();
 

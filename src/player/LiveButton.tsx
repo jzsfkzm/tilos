@@ -26,7 +26,7 @@ export function LiveButton() {
     <>
       <ButtonGroup variant="contained" disableElevation>
         <Button startIcon={<SensorsRoundedIcon />} onClick={player.playLive}>
-          Élő adás
+          Élő
         </Button>
         <Button
           aria-label={`Élő adás hangminősége: ${current.label}`}

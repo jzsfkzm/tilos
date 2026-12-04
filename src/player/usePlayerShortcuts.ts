@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { page } from '../lib/page';
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, type Player } from './player';
 import { usePlayer } from './usePlayer';
 
@@ -35,6 +36,18 @@ function shortcutFor(event: KeyboardEvent, player: Player): (() => void) | null 
   }
 }
 
+/**
+ * The plain reload key: Cmd+R on a Mac, Ctrl+R elsewhere, or F5. Not the cache-clearing
+ * variants with Shift, which stay the browser's.
+ */
+function isReloadKey(event: KeyboardEvent): boolean {
+  if (event.shiftKey || event.altKey) return false;
+  if (event.key === 'F5') return !event.metaKey && !event.ctrlKey;
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const command = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+  return command && event.key.toLowerCase() === 'r';
+}
+
 function consume(event: KeyboardEvent): void {
   event.preventDefault();
   event.stopPropagation();
@@ -47,6 +60,11 @@ function consume(event: KeyboardEvent): void {
  * The keys are taken in the capture phase and stopped there. Otherwise whatever has focus
  * would act on them as well: Space would "click" the focused button, and the seek slider
  * would step by a second on an arrow. Enter still activates the focused control.
+ *
+ * It also answers the reload key itself while something is playing. A reload the browser
+ * performs lands on a page it will not let make sound until it is clicked, so playback
+ * could not carry on. A reload the page asks for counts, in Chromium browsers at least,
+ * as a continuation of the page the listener was using, and playback may start.
  */
 export function usePlayerShortcuts(): void {
   const player = usePlayer();
@@ -55,6 +73,13 @@ export function usePlayerShortcuts(): void {
     let spaceIsOurs = false;
 
     const onKeyDown = (event: KeyboardEvent) => {
+      const { status } = player.getState();
+      if (isReloadKey(event) && (status === 'playing' || status === 'loading')) {
+        event.preventDefault();
+        page.reload();
+        return;
+      }
+
       const action = shortcutFor(event, player);
       if (!action) return;
       consume(event);

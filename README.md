@@ -7,7 +7,11 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
 - **Player**: archived episodes with seeking, and the live stream at a quality you choose
 - **Resume**: each episode carries on where you left it, and its row shows the position
 - **Reload**: reloading the page carries on with the broadcast that was on; a fresh visit
-  shows it paused, ready to continue
+  shows it paused, ready to continue. Browsers do not let a freshly loaded page start
+  sound by itself, so after a reload from the browser's button playback starts on your
+  first click or key press. Reloading with the keyboard while something plays avoids that
+  in Chromium browsers, as does allowing sound or autoplay for the site in the browser's
+  site settings
 - **Keyboard**: Space pauses and resumes, → skips ahead 30 seconds, ← skips back 10
 
 Favorites, the chosen live quality, the position in each episode, the last broadcast

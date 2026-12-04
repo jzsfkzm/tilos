@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import { page } from './lib/page';
 import { budapest, makeEpisode, makeShow, NOW } from './test/fixtures';
 import { mockApi, requestedUrls, serverError } from './test/mockApi';
 import { renderApp } from './test/renderApp';
@@ -834,5 +835,94 @@ describe('a reload the browser will not let start playing', () => {
 
     expect(audio.element.src).toBe(optimal.audioUrl);
     expect(audio.play).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the reload key', () => {
+  async function playManaMana() {
+    mockApi(EPISODES);
+    const rendered = renderApp();
+    await rendered.user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    act(() => rendered.audio.startPlaying());
+    return rendered;
+  }
+
+  /** Stands in for the reload, and tells whether the key was kept from the browser. */
+  function watchReload() {
+    const reload = jest.spyOn(page, 'reload').mockImplementation(() => {});
+    const preventDefault = jest.spyOn(KeyboardEvent.prototype, 'preventDefault');
+    return { reload, keptFromBrowser: () => preventDefault.mock.calls.length > 0 };
+  }
+
+  const onAMac = () => jest.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+
+  test('while something plays, Ctrl+R reloads from the page itself', async () => {
+    const { user } = await playManaMana();
+    const { reload, keptFromBrowser } = watchReload();
+
+    await user.keyboard('{Control>}r{/Control}');
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(keptFromBrowser()).toBe(true);
+  });
+
+  test('so does F5', async () => {
+    const { user } = await playManaMana();
+    const { reload } = watchReload();
+
+    await user.keyboard('{F5}');
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  test('on a Mac it is Cmd+R, and Ctrl+R means nothing', async () => {
+    onAMac();
+    const { user } = await playManaMana();
+    const { reload } = watchReload();
+
+    await user.keyboard('{Control>}r{/Control}');
+    expect(reload).not.toHaveBeenCalled();
+
+    await user.keyboard('{Meta>}r{/Meta}');
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  test('is left to the browser while playback is paused', async () => {
+    const { user } = await playManaMana();
+    await user.keyboard(' ');
+    const { reload, keptFromBrowser } = watchReload();
+
+    await user.keyboard('{Control>}r{/Control}');
+
+    expect(reload).not.toHaveBeenCalled();
+    expect(keptFromBrowser()).toBe(false);
+  });
+
+  test('is left to the browser while nothing is loaded', async () => {
+    mockApi(EPISODES);
+    const { user } = renderApp();
+    const { reload } = watchReload();
+
+    await user.keyboard('{Control>}r{/Control}{F5}');
+
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  test('the cache-clearing reload with Shift is left to the browser', async () => {
+    const { user } = await playManaMana();
+    const { reload } = watchReload();
+
+    await user.keyboard('{Control>}{Shift>}r{/Shift}{/Control}');
+
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  test('a plain "r" is just a letter', async () => {
+    const { user } = await playManaMana();
+    const { reload } = watchReload();
+
+    await user.keyboard('r');
+
+    expect(reload).not.toHaveBeenCalled();
   });
 });

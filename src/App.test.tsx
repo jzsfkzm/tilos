@@ -723,3 +723,49 @@ describe('loading the page again', () => {
     expect(playerBar().getByText('Élő adás · 256 kbps')).toBeVisible();
   });
 });
+
+describe('the selected tab', () => {
+  const tab = (name: string) => screen.getByRole('tab', { name });
+
+  test('is Adások on a first visit', () => {
+    mockApi(EPISODES);
+    renderApp();
+
+    expect(tab('Adások')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('is still the one chosen when the page is loaded again', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await page.user.click(tab('Kedvencek'));
+    expect(localStorage.getItem('tilos.view.v1')).toBe('"favorites"');
+    page.closePage();
+
+    renderApp({ reloaded: true });
+
+    expect(tab('Kedvencek')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(/Még nincs kedvenc műsorod/)).toBeVisible();
+  });
+
+  test('goes back to Adások once that is chosen again', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await page.user.click(tab('Kedvencek'));
+    await page.user.click(tab('Adások'));
+    page.closePage();
+
+    renderApp();
+
+    expect(tab('Adások')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('falls back to Adások when storage holds something else', () => {
+    localStorage.setItem('tilos.view.v1', '"settings"');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tilos.view.v1' }));
+    mockApi(EPISODES);
+
+    renderApp();
+
+    expect(tab('Adások')).toHaveAttribute('aria-selected', 'true');
+  });
+});

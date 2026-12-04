@@ -10,8 +10,8 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
   shows it paused, ready to continue
 - **Keyboard**: Space pauses and resumes, → skips ahead 30 seconds, ← skips back 10
 
-Favorites, the chosen live quality, the position in each episode and the last broadcast
-played are kept in the browser's local storage.
+Favorites, the chosen live quality, the position in each episode, the last broadcast
+played and the tab you were on are kept in the browser's local storage.
 
 ## Run
 

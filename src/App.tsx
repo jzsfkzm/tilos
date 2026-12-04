@@ -11,15 +11,20 @@ import { FavoritesView } from './features/favorites/FavoritesView';
 import { EpisodeFeed } from './features/feed/EpisodeFeed';
 import { LiveButton } from './player/LiveButton';
 import { PlayerBar } from './player/PlayerBar';
-
-type View = 'feed' | 'favorites';
+import { viewStore, type View } from './view';
 
 // The station's own mark, the one in tilos.hu's header. It is loaded from there rather
 // than copied into this repo: it is theirs, and this way it follows any redesign.
 const LOGO_URL = 'https://tilos.hu/tilos_radio_logo_round.svg';
 
 export function App() {
-  const [view, setView] = useState<View>('feed');
+  // Read once and then held here, rather than subscribed to: the choice should survive a
+  // reload, but switching tabs in one browser window should not switch them in another.
+  const [view, setView] = useState<View>(viewStore.get);
+  const selectView = (next: View) => {
+    setView(next);
+    viewStore.set(next);
+  };
   // Kept here rather than in the feed so the weeks already loaded survive a visit to the other tab.
   const [feedWindows, setFeedWindows] = useState(1);
   const loadEarlier = useCallback(() => setFeedWindows((count) => count + 1), []);
@@ -54,7 +59,7 @@ export function App() {
           </Toolbar>
           <Tabs
             value={view}
-            onChange={(_, next: View) => setView(next)}
+            onChange={(_, next: View) => selectView(next)}
             variant="fullWidth"
             aria-label="Nézet"
           >

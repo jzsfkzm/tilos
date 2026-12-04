@@ -58,6 +58,9 @@ export const EpisodeRow = memo(function EpisodeRow({
 
   return (
     <ListItem
+      // How the scroll memory tells rows apart and how far back each one is (see scrollMemory.ts).
+      data-episode-key={episode.key}
+      data-planned-from={episode.plannedFrom}
       disablePadding
       secondaryAction={
         <IconButton

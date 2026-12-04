@@ -6,9 +6,12 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FavoritesView } from './features/favorites/FavoritesView';
+import { DAYS_STEP, daysToReach } from './features/favorites/useFavoriteEpisodes';
 import { EpisodeFeed } from './features/feed/EpisodeFeed';
+import { windowsToReach } from './features/feed/useEpisodeFeed';
+import { findAnchor, readScrollAnchor, restoreAnchor, writeScrollAnchor } from './lib/scrollMemory';
 import { LiveButton } from './player/LiveButton';
 import { PlayerBar } from './player/PlayerBar';
 import { viewStore, type View } from './view';
@@ -17,6 +20,9 @@ import { viewStore, type View } from './view';
 // than copied into this repo: it is theirs, and this way it follows any redesign.
 const LOGO_URL = 'https://tilos.hu/tilos_radio_logo_round.svg';
 
+/** The scroll position is saved once scrolling has been still for this long. */
+const SAVE_SCROLL_AFTER_MS = 150;
+
 export function App() {
   // Read once and then held here, rather than subscribed to: the choice should survive a
   // reload, but switching tabs in one browser window should not switch them in another.
@@ -24,10 +30,60 @@ export function App() {
   const selectView = (next: View) => {
     setView(next);
     viewStore.set(next);
+    // The other tab opens at its top, and that is now the position a reload returns to.
+    scrollToRestore.current = null;
+    writeScrollAnchor(null);
   };
-  // Kept here rather than in the feed so the weeks already loaded survive a visit to the other tab.
-  const [feedWindows, setFeedWindows] = useState(1);
+
+  // Where the list was scrolled to before a reload, if that was on this tab. It is put
+  // back once the list has loaded far enough to contain it.
+  const scrollArea = useRef<HTMLElement>(null);
+  const [savedScroll] = useState(() => {
+    const anchor = readScrollAnchor();
+    return anchor?.view === view ? anchor : null;
+  });
+  const scrollToRestore = useRef(savedScroll);
+  const restoreScroll = useCallback(() => {
+    const anchor = scrollToRestore.current;
+    scrollToRestore.current = null;
+    if (anchor && scrollArea.current) restoreAnchor(scrollArea.current, anchor);
+  }, []);
+
+  useEffect(() => {
+    const area = scrollArea.current;
+    if (!area) return;
+    let pending: number | undefined;
+    const save = () => {
+      // Until the saved position has been put back, what is on screen is not where the
+      // listener was, and must not replace it.
+      if (!scrollToRestore.current) writeScrollAnchor(findAnchor(area, view));
+    };
+    const saveWhenStill = () => {
+      window.clearTimeout(pending);
+      pending = window.setTimeout(save, SAVE_SCROLL_AFTER_MS);
+    };
+    area.addEventListener('scroll', saveWhenStill, { passive: true });
+    window.addEventListener('pagehide', save);
+    return () => {
+      window.clearTimeout(pending);
+      area.removeEventListener('scroll', saveWhenStill);
+      window.removeEventListener('pagehide', save);
+    };
+  }, [view]);
+
+  // How far back each list has loaded. Kept here rather than in the lists so that it
+  // survives a visit to the other tab, and started far enough back to reach the saved
+  // scroll position.
+  const [feedWindows, setFeedWindows] = useState(() =>
+    savedScroll?.view === 'feed' ? windowsToReach(savedScroll.plannedFrom, Date.now()) : 1,
+  );
   const loadEarlier = useCallback(() => setFeedWindows((count) => count + 1), []);
+  const [favoriteDays, setFavoriteDays] = useState(() =>
+    savedScroll?.view === 'favorites'
+      ? daysToReach(savedScroll.plannedFrom, Date.now())
+      : DAYS_STEP,
+  );
+  const loadEarlierFavorites = useCallback(() => setFavoriteDays((days) => days + DAYS_STEP), []);
 
   return (
     // The bars stay put and only the middle scrolls, so sticky headings inside it need no offset.
@@ -69,12 +125,16 @@ export function App() {
         </Container>
       </AppBar>
       {/* Keyed by view so each tab opens scrolled to the top. */}
-      <Box key={view} component="main" sx={{ flex: 1, overflowY: 'auto' }}>
+      <Box key={view} ref={scrollArea} component="main" sx={{ flex: 1, overflowY: 'auto' }}>
         <Container maxWidth="md" disableGutters>
           {view === 'feed' ? (
-            <EpisodeFeed windows={feedWindows} onLoadMore={loadEarlier} />
+            <EpisodeFeed windows={feedWindows} onLoadMore={loadEarlier} onSettled={restoreScroll} />
           ) : (
-            <FavoritesView />
+            <FavoritesView
+              days={favoriteDays}
+              onLoadMore={loadEarlierFavorites}
+              onSettled={restoreScroll}
+            />
           )}
         </Container>
       </Box>

@@ -2,22 +2,31 @@ import CancelRoundedIcon from '@mui/icons-material/CancelRounded';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
+import { useLayoutEffect } from 'react';
 import { EpisodeList } from '../../components/EpisodeList';
 import { ListFooter } from '../../components/ListFooter';
 import { toggleFavorite, useFavorites } from '../../favorites/favorites';
 import { useNow } from '../../lib/useNow';
 import { useFavoriteEpisodes } from './useFavoriteEpisodes';
 
-/** How far back the list reaches at first, and how much each "load earlier" adds. */
-const DAYS_STEP = 90;
+interface FavoritesViewProps {
+  /** How many days back from now to show. Owned by the caller so it survives a tab switch. */
+  days: number;
+  onLoadMore: () => void;
+  /** Called whenever everything asked for has loaded and is on screen. */
+  onSettled: () => void;
+}
 
 /** The starred shows, and their broadcasts merged into one newest-first list. */
-export function FavoritesView() {
+export function FavoritesView({ days, onLoadMore, onSettled }: FavoritesViewProps) {
   const now = useNow();
   const favorites = useFavorites();
-  const [days, setDays] = useState(DAYS_STEP);
   const { episodes, isBusy, isError, retry } = useFavoriteEpisodes(favorites, days, now);
+
+  // A layout effect, so that a scroll position restored here is never seen jumping into place.
+  useLayoutEffect(() => {
+    if (!isBusy) onSettled();
+  }, [isBusy, onSettled]);
 
   if (favorites.length === 0) {
     return (
@@ -66,7 +75,7 @@ export function FavoritesView() {
         isBusy={isBusy}
         isError={isError}
         onRetry={() => void retry()}
-        onLoadMore={() => setDays((current) => current + DAYS_STEP)}
+        onLoadMore={onLoadMore}
       />
     </>
   );

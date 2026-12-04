@@ -12,10 +12,13 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
   first click or key press. Reloading with the keyboard while something plays avoids that
   in Chromium browsers, as does allowing sound or autoplay for the site in the browser's
   site settings
+- **Scroll position**: a reload puts the list back exactly where it was scrolled to,
+  loading earlier weeks again if it was further down
 - **Keyboard**: Space pauses and resumes, → skips ahead 30 seconds, ← skips back 10
 
 Favorites, the chosen live quality, the position in each episode, the last broadcast
-played and the tab you were on are kept in the browser's local storage.
+played and the tab you were on are kept in the browser's local storage. The scroll
+position is kept per browser tab, in session storage.
 
 ## Run
 

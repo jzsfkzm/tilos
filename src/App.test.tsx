@@ -1,6 +1,7 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { page } from './lib/page';
 import { budapest, makeEpisode, makeShow, NOW } from './test/fixtures';
+import { mockListLayout, ROW_HEIGHT } from './test/layout';
 import { mockApi, requestedUrls, serverError } from './test/mockApi';
 import { renderApp } from './test/renderApp';
 
@@ -924,5 +925,129 @@ describe('the reload key', () => {
     await user.keyboard('r');
 
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe('the scroll position', () => {
+  const area = () => screen.getByRole('main');
+  const savedPosition = () => sessionStorage.getItem('tilos.scroll.v1');
+
+  /** Scrolls the list and waits for the position to be saved, as it is once scrolling stops. */
+  async function scrollTo(top: number) {
+    const before = savedPosition();
+    area().scrollTop = top;
+    fireEvent.scroll(area());
+    await waitFor(() => expect(savedPosition()).not.toBe(before));
+  }
+
+  beforeEach(mockListLayout);
+
+  test('is where it was after a reload', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+    await scrollTo(100);
+    page.closePage();
+
+    renderApp({ reloaded: true });
+    await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+
+    expect(area().scrollTop).toBe(100);
+  });
+
+  test('shows the same broadcasts in the same place when new ones have aired since', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+    await scrollTo(100);
+    page.closePage();
+
+    const sinceThen = makeEpisode({ show: 'Brand New', from: NOW - 60_000, to: NOW + 60_000 });
+    mockApi([...EPISODES, sinceThen]);
+    renderApp({ reloaded: true });
+    await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+
+    expect(area().scrollTop).toBe(100 + ROW_HEIGHT);
+  });
+
+  test('loads the earlier weeks again to get back to a position further down', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await page.user.click(await screen.findByRole('button', { name: 'Korábbiak betöltése' }));
+    await screen.findByRole('button', { name: /1213/ });
+    // Down to last week's episode, the fifth row.
+    await scrollTo(4 * ROW_HEIGHT + 10);
+    page.closePage();
+
+    const fetchMock = mockApi(EPISODES);
+    renderApp({ reloaded: true });
+
+    expect(await screen.findByRole('button', { name: /1213/ })).toBeVisible();
+    expect(requestedUrls(fetchMock)).toHaveLength(2);
+    expect(area().scrollTop).toBe(4 * ROW_HEIGHT + 10);
+  });
+
+  test('does not depend on what is playing', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await page.user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    await scrollTo(30);
+    page.closePage();
+
+    renderApp({ reloaded: true });
+    await screen.findByRole('button', { name: /Mana Mana.*1214/ });
+
+    expect(area().scrollTop).toBe(30);
+  });
+
+  test('is forgotten once the list is scrolled back to its top', async () => {
+    mockApi(EPISODES);
+    renderApp();
+    await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+    await scrollTo(100);
+
+    await scrollTo(0);
+
+    expect(savedPosition()).toBeNull();
+  });
+
+  test('starts at the top in a tab opened afresh', async () => {
+    mockApi(EPISODES);
+    renderApp();
+    await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+
+    expect(area().scrollTop).toBe(0);
+  });
+
+  test('is the top of the other tab after switching to it', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+    await scrollTo(100);
+    await page.user.click(screen.getByRole('tab', { name: 'Kedvencek' }));
+    expect(savedPosition()).toBeNull();
+    page.closePage();
+
+    renderApp({ reloaded: true });
+
+    expect(screen.getByRole('tab', { name: 'Kedvencek' })).toHaveAttribute('aria-selected', 'true');
+    expect(area().scrollTop).toBe(0);
+  });
+
+  test('is restored in the favorites list as well', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await page.user.click(
+      (await screen.findAllByRole('button', { name: 'Kedvenc műsor: Mana Mana' }))[0],
+    );
+    await page.user.click(screen.getByRole('tab', { name: 'Kedvencek' }));
+    await screen.findByRole('button', { name: /1213/ });
+    await scrollTo(ROW_HEIGHT + 8);
+    page.closePage();
+
+    renderApp({ reloaded: true });
+    await screen.findByRole('button', { name: /1213/ });
+
+    expect(area().scrollTop).toBe(ROW_HEIGHT + 8);
   });
 });

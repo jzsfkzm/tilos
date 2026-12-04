@@ -21,4 +21,6 @@ beforeEach(() => {
   // what a real "clear" in another tab sends, and makes each of them re-read.
   localStorage.clear();
   window.dispatchEvent(new StorageEvent('storage'));
+  // The scroll position lives in sessionStorage; each test is a tab opened afresh.
+  sessionStorage.clear();
 });

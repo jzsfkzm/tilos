@@ -19,6 +19,11 @@ const SETTLE_MS = 6 * 60 * 60 * 1000;
 
 const WINDOW_KEY = ['episodes', 'window'] as const;
 
+/** How many windows the feed has to show for a broadcast that started at `timestamp` to be in it. */
+export function windowsToReach(timestamp: number, now: number): number {
+  return Math.max(1, Math.floor(now / WINDOW_MS) - Math.floor(timestamp / WINDOW_MS) + 1);
+}
+
 function windowQuery(index: number, now: number) {
   const start = index * WINDOW_MS;
   const end = start + WINDOW_MS;

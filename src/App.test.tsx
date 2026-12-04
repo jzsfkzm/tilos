@@ -1051,3 +1051,66 @@ describe('the scroll position', () => {
     expect(area().scrollTop).toBe(ROW_HEIGHT + 8);
   });
 });
+
+describe('the browser tab title', () => {
+  test('is the station name while nothing is loaded', () => {
+    mockApi(EPISODES);
+    renderApp();
+
+    expect(document.title).toBe('Tilos Rádió 90.3');
+  });
+
+  test('names the broadcast and when it aired, with a play mark while it plays', async () => {
+    mockApi(EPISODES);
+    const { audio, user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    act(() => audio.startPlaying());
+
+    expect(document.title).toBe('▶ Mana Mana · dec. 3. 15:00 – Tilos Rádió 90.3');
+
+    await user.keyboard(' ');
+
+    expect(document.title).toBe('Mana Mana · dec. 3. 15:00 – Tilos Rádió 90.3');
+  });
+
+  test('follows a change of broadcast', async () => {
+    mockApi(EPISODES);
+    const { user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+
+    await user.click(screen.getByRole('button', { name: /^Lejátszás: Optimal/ }));
+
+    expect(document.title).toBe('▶ Optimal · dec. 4. 00:00 – Tilos Rádió 90.3');
+  });
+
+  test('names the show on air while the live stream plays', async () => {
+    mockApi(EPISODES);
+    const { user } = renderApp();
+    await screen.findByRole('button', { name: /^Élő adás hallgatása: Roadmovie/ });
+
+    await user.click(screen.getByRole('button', { name: 'Élő' }));
+
+    expect(document.title).toBe('▶ Élő: Roadmovie – Tilos Rádió 90.3');
+  });
+
+  test('says just that it is live until the schedule has loaded', async () => {
+    mockApi([]);
+    const { user } = renderApp();
+
+    await user.click(screen.getByRole('button', { name: 'Élő' }));
+
+    expect(document.title).toBe('▶ Élő adás – Tilos Rádió 90.3');
+  });
+
+  test('names the broadcast put back after the page is loaded again', async () => {
+    mockApi(EPISODES);
+    const page = renderApp();
+    await page.user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    act(() => page.audio.startPlaying());
+    page.closePage();
+
+    renderApp();
+
+    expect(document.title).toBe('Mana Mana · dec. 3. 15:00 – Tilos Rádió 90.3');
+  });
+});

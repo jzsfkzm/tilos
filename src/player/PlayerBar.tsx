@@ -10,11 +10,13 @@ import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Slider from '@mui/material/Slider';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { Episode } from '../api/types';
 import { useOnAirEpisode } from '../features/feed/useEpisodeFeed';
 import { formatClock, formatShortDateTime } from '../lib/dates';
 import { useNow } from '../lib/useNow';
 import { liveStreamById, useLiveStreamId } from './liveStreams';
+import { pageTitle } from './pageTitle';
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, type Track } from './player';
 import { usePlayer, usePlayerProgress, usePlayerState } from './usePlayer';
 import { usePlayerShortcuts } from './usePlayerShortcuts';
@@ -25,8 +27,16 @@ const tabularNumbers = { fontVariantNumeric: 'tabular-nums' };
 export function PlayerBar() {
   const player = usePlayer();
   const { track, status } = usePlayerState();
-  const { title, subtitle } = useDescription(track);
+  const { title, subtitle, onAir } = useDescription(track);
   usePlayerShortcuts();
+
+  // The browser tab says what is on, too. This runs with nothing loaded as well, which
+  // is what puts the plain station name back.
+  const tabTitle = pageTitle({ track, status }, onAir);
+  useEffect(() => {
+    document.title = tabTitle;
+  }, [tabTitle]);
+
   if (!track) return null;
 
   const isActive = status === 'loading' || status === 'playing';
@@ -114,8 +124,15 @@ export function PlayerBar() {
   );
 }
 
+interface Description {
+  title: string;
+  subtitle: string;
+  /** The show being broadcast right now, if the schedule for it has loaded. */
+  onAir: Episode | undefined;
+}
+
 /** The two lines of text describing the track. For live, the title is the show on air. */
-function useDescription(track: Track | null): { title: string; subtitle: string } {
+function useDescription(track: Track | null): Description {
   const onAir = useOnAirEpisode(useNow());
   const liveStream = liveStreamById(useLiveStreamId());
 
@@ -124,11 +141,13 @@ function useDescription(track: Track | null): { title: string; subtitle: string 
     return {
       title: show.name,
       subtitle: [formatShortDateTime(plannedFrom), title].filter(Boolean).join(' · '),
+      onAir,
     };
   }
   return {
     title: onAir?.show.name ?? 'Tilos Rádió',
     subtitle: `Élő adás · ${liveStream.shortLabel}`,
+    onAir,
   };
 }
 

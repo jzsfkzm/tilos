@@ -1515,3 +1515,171 @@ describe('the settings drawer', () => {
     });
   });
 });
+
+describe('installing on the home screen', () => {
+  const SUGGESTION = 'Tedd ki a Tilos Rádiót a kezdőképernyődre, hogy egy koppintással elérd.';
+  const IPHONE =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
+  const banner = () => screen.queryByRole('region', { name: 'Telepítés' });
+
+  /** Has the browser announce that the app can be installed, as Chrome does once it qualifies. */
+  function browserOffersInstall() {
+    const prompt = jest.fn().mockResolvedValue(undefined);
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt,
+      userChoice: Promise.resolve({ outcome: 'accepted' }),
+    });
+    act(() => {
+      window.dispatchEvent(event);
+    });
+    return { prompt, event };
+  }
+
+  /** Answers media queries as a phone does, or with `installed`, as the app opened from its icon. */
+  function onAPhone({ installed = false } = {}) {
+    window.matchMedia = (query: string) => ({
+      matches:
+        query.includes('pointer: coarse') ||
+        (installed && query.includes('display-mode: standalone')),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    });
+  }
+
+  afterEach(() => {
+    // jsdom has no matchMedia of its own; take the stand-in away again.
+    delete (window as { matchMedia?: unknown }).matchMedia;
+  });
+
+  test('suggests nothing while the browser has not offered it', async () => {
+    onAPhone();
+    mockApi(EPISODES);
+    renderApp();
+    await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+
+    expect(banner()).not.toBeInTheDocument();
+  });
+
+  test('on a phone, suggests it once the browser offers, and installs on request', async () => {
+    onAPhone();
+    mockApi(EPISODES);
+    const { user } = renderApp();
+
+    const { prompt, event } = browserOffersInstall();
+
+    // Taking the event over is what keeps the browser from showing a banner of its own.
+    expect(event.defaultPrevented).toBe(true);
+    expect(within(banner()!).getByText(SUGGESTION)).toBeVisible();
+
+    await user.click(within(banner()!).getByRole('button', { name: 'Telepítés' }));
+
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(banner()).not.toBeInTheDocument();
+  });
+
+  test('suggests it even when the browser offered before the page had rendered', () => {
+    onAPhone();
+    mockApi(EPISODES);
+    browserOffersInstall();
+
+    renderApp();
+
+    expect(banner()).toBeInTheDocument();
+  });
+
+  test('closing the suggestion is for good, but the settings go on offering it', async () => {
+    onAPhone();
+    mockApi(EPISODES);
+    const page = renderApp();
+    browserOffersInstall();
+
+    await page.user.click(within(banner()!).getByRole('button', { name: 'Bezárás' }));
+
+    expect(banner()).not.toBeInTheDocument();
+    expect(localStorage.getItem('tilos.installDismissed.v1')).toBe('true');
+    page.closePage();
+
+    const { user } = renderApp({ reloaded: true });
+    const { prompt } = browserOffersInstall();
+    expect(banner()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Beállítások' }));
+    await user.click(await screen.findByRole('button', { name: 'Telepítés a kezdőképernyőre' }));
+
+    expect(prompt).toHaveBeenCalledTimes(1);
+  });
+
+  test('on a desktop there is no banner, only the entry in the settings', async () => {
+    mockApi(EPISODES);
+    const { user } = renderApp();
+    browserOffersInstall();
+
+    expect(banner()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Beállítások' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Telepítés a kezdőképernyőre' }),
+    ).toBeVisible();
+  });
+
+  test('on an iPhone it explains how, since Safari cannot be asked to install', async () => {
+    onAPhone();
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+    mockApi(EPISODES);
+    const { user } = renderApp();
+
+    expect(within(banner()!).getByText(/koppints a Megosztás gombra/)).toBeVisible();
+    expect(within(banner()!).queryByRole('button', { name: 'Telepítés' })).not.toBeInTheDocument();
+
+    await user.click(within(banner()!).getByRole('button', { name: 'Bezárás' }));
+    await user.click(screen.getByRole('button', { name: 'Beállítások' }));
+
+    const drawer = within(await screen.findByRole('dialog', { name: 'Beállítások' }));
+    expect(drawer.getByText(/koppints a Megosztás gombra/)).toBeVisible();
+  });
+
+  test('suggests nothing once the app is running from the home screen', () => {
+    onAPhone({ installed: true });
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+    mockApi(EPISODES);
+    renderApp();
+    browserOffersInstall();
+
+    expect(banner()).not.toBeInTheDocument();
+  });
+
+  test('stops suggesting when the app gets installed another way', () => {
+    onAPhone();
+    mockApi(EPISODES);
+    renderApp();
+    browserOffersInstall();
+
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'));
+    });
+
+    expect(banner()).not.toBeInTheDocument();
+  });
+
+  test('is worded in English when that is the language', () => {
+    localStorage.setItem('tilos.language.v1', '"en"');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tilos.language.v1' }));
+    onAPhone();
+    mockApi(EPISODES);
+    renderApp();
+    browserOffersInstall();
+
+    const english = within(screen.getByRole('region', { name: 'Install' }));
+    expect(
+      english.getByText('Add Tilos Rádió to your home screen to open it with one tap.'),
+    ).toBeVisible();
+    expect(english.getByRole('button', { name: 'Install' })).toBeVisible();
+  });
+});

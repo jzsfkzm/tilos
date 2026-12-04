@@ -1,5 +1,7 @@
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import InstallMobileRoundedIcon from '@mui/icons-material/InstallMobileRounded';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Drawer from '@mui/material/Drawer';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -10,6 +12,7 @@ import RadioGroup from '@mui/material/RadioGroup';
 import { useColorScheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { languageStore, useLanguage, useMessages } from '../../i18n/language';
+import { install, useInstallOffer } from '../install/installOffer';
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from '../../i18n/messages';
 
 type Mode = 'light' | 'dark' | 'system';
@@ -25,6 +28,7 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
   const language = useLanguage();
   // MUI keeps the mode itself, in localStorage under "mui-mode".
   const { mode, setMode } = useColorScheme();
+  const installOffer = useInstallOffer();
   const modes: [Mode, string][] = [
     ['light', t.modeLight],
     ['dark', t.modeDark],
@@ -85,6 +89,23 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
           ))}
         </RadioGroup>
       </FormControl>
+
+      {/* Here for as long as it can be installed, also after the banner has been closed. */}
+      {installOffer === 'prompt' && (
+        <Button
+          variant="outlined"
+          startIcon={<InstallMobileRoundedIcon />}
+          onClick={() => void install()}
+          sx={{ mt: 3, textTransform: 'none' }}
+        >
+          {t.installOnHomeScreen}
+        </Button>
+      )}
+      {installOffer === 'manual' && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
+          {t.installManually}
+        </Typography>
+      )}
     </Drawer>
   );
 }

@@ -15,6 +15,8 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
   site settings
 - **Settings**: the logo opens a drawer for the language (Magyar or English) and the mode
   (Day, Night or the system's)
+- **Install**: it can be put on a phone's home screen and then opens like an app; on a
+  phone it suggests this itself (see below)
 - **Search**: the magnifier opens a search over every show the station has or had, by
   name; hits can be starred from there
 - **Scroll position**: a reload puts the list back exactly where it was scrolled to,
@@ -36,6 +38,23 @@ npm run dev -- --host  # also reachable from a phone on the same network
 The app reads tilos.hu's JSON API through the dev server's `/api` proxy, because the API
 sends no CORS headers. That means it needs `npm run dev` or `npm run preview` to work; a
 static deployment would need a proxy of its own.
+
+## Installing on a phone
+
+The page is an installable web app. Where the browser allows it, a banner under the top
+bar offers to install it, and the settings drawer keeps an "Install" entry after the
+banner is closed. On an iPhone or iPad, Safari has no install prompt, so the banner
+explains the way through the share menu instead.
+
+Browsers only offer installation on a secure address: `https://…` or `localhost`. The
+address `npm run dev -- --host` prints for other devices (`http://192.168.…`) is neither,
+so on a phone the page works but cannot be installed from it. Two ways around that:
+
+- **Android, by USB**: open `chrome://inspect/#devices` in desktop Chrome, set up port
+  forwarding for 5173, and open `http://localhost:5173` on the phone.
+- **Any phone**: put an HTTPS tunnel (cloudflared, ngrok) in front of port 5173. Vite
+  refuses host names it does not know, so add the tunnel's to `server.allowedHosts` in
+  `vite.config.ts`.
 
 ## Scripts
 

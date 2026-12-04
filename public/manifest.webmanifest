@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Tilos Rádió 90.3",
+  "short_name": "Tilos Rádió",
+  "description": "A Tilos Rádió adásai: friss műsorok, kedvencek, archívum és élő adás.",
+  "lang": "hu",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#1e1e1e",
+  "icons": [
+    {
+      "src": "https://tilos.hu/tilos_logo_192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://tilos.hu/tilos_logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

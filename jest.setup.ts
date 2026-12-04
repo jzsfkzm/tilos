@@ -23,6 +23,9 @@ beforeEach(() => {
   window.dispatchEvent(new StorageEvent('storage'));
   // The scroll position lives in sessionStorage; each test is a tab opened afresh,
   sessionStorage.clear();
-  // at the app's root address.
+  // at the app's root address,
   window.history.replaceState(null, '', '/');
+  // in a browser that has not offered to install the app. (This event withdraws an offer
+  // an earlier test left standing.)
+  window.dispatchEvent(new Event('appinstalled'));
 });

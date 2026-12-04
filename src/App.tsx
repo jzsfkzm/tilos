@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { FavoritesView } from './features/favorites/FavoritesView';
 import { DAYS_STEP, daysToReach } from './features/favorites/useFavoriteEpisodes';
 import { EpisodeFeed } from './features/feed/EpisodeFeed';
+import { InstallBanner } from './features/install/InstallBanner';
 import { windowsToReach } from './features/feed/useEpisodeFeed';
 import { SearchDialog } from './features/search/SearchDialog';
 import { SettingsDrawer } from './features/settings/SettingsDrawer';
@@ -179,6 +180,7 @@ export function App() {
           </Tabs>
         </Container>
       </AppBar>
+      <InstallBanner />
       {/* Keyed by view so each tab opens scrolled to the top. */}
       <Box key={view} ref={scrollArea} component="main" sx={{ flex: 1, overflowY: 'auto' }}>
         <Container maxWidth="md" disableGutters>

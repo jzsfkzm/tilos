@@ -5,6 +5,13 @@
     <!-- The station's own icon: the same mark on a dark disc as the logo in the top bar.
          Like that logo, it is loaded from tilos.hu rather than copied into this repo. -->
     <link rel="icon" href="https://tilos.hu/favicon.ico" />
+    <!-- What makes the page installable: its name, icons and how it opens once on a home
+         screen. The icons are the station's own, as above. iOS takes its icon and title
+         from the two tags after it. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="https://tilos.hu/tilos_logo_192x192.png" />
+    <meta name="apple-mobile-web-app-title" content="Tilos Rádió" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <!-- Matches the top bar, so a phone browser's own chrome blends into it. -->

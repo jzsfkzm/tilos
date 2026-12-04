@@ -49,6 +49,12 @@ function parseEpisodes(data: unknown): Episode[] {
   return newestFirst(data.flatMap((raw) => parseEpisode(raw) ?? []));
 }
 
+/**
+ * Episodes nobody titled get "2026.12.04. - Tracklistával" from tilos.hu: the date, which
+ * the feed already shows, and a note that a tracklist exists, which the app does not show.
+ */
+const PLACEHOLDER_TITLE = /^\d{4}\.\d{2}\.\d{2}\.\s*-\s*Tracklistával$/;
+
 /** Null for rows the app cannot show: the API has a few with no show or no times. */
 function parseEpisode(raw: unknown): Episode | null {
   if (!isRecord(raw) || !isRecord(raw.show)) return null;
@@ -60,8 +66,8 @@ function parseEpisode(raw: unknown): Episode | null {
   const title = isRecord(text) && typeof text.title === 'string' ? text.title.trim() : '';
   return {
     key: `${id}:${plannedFrom}`,
-    show: { id, alias, name, type: isShowType(type) ? type : null },
-    title: title || null,
+    show: { id, alias, name: name.trim(), type: isShowType(type) ? type : null },
+    title: title && !PLACEHOLDER_TITLE.test(title) ? title : null,
     plannedFrom,
     plannedTo,
     audioUrl: isNonEmptyString(m3uUrl) ? archiveMp3Url(m3uUrl) : null,

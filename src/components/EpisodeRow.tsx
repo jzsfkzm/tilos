@@ -66,6 +66,8 @@ export const EpisodeRow = memo(function EpisodeRow({
         disabled={!isPlayable}
         aria-label={`${action}: ${show.name}, ${details.join(', ')}`}
         onClick={() => onPlay(episode, isOnAir, playback !== null)}
+        // Room for the star, so nothing in the row sits under its touch area.
+        sx={{ pr: 7 }}
       >
         <ListItemIcon sx={{ minWidth: 40 }}>
           {playback === 'loading' ? (

@@ -111,6 +111,30 @@ describe('getEpisodes', () => {
     expect(await getEpisodes(0, 1)).toHaveLength(1);
   });
 
+  test('drops the placeholder title tilos.hu gives untitled episodes', async () => {
+    const [valid] = API_EPISODES;
+    respondWith([
+      { ...valid, text: { title: '2026.12.04. - Tracklistával' } },
+      { ...valid, plannedFrom: 1, text: { title: 'Tracklistával: a real title' } },
+    ]);
+
+    const titles = (await getEpisodes(0, 1)).map((episode) => episode.title);
+
+    expect(titles).toEqual([null, 'Tracklistával: a real title']);
+  });
+
+  test('trims stray spaces around show names and titles', async () => {
+    const [valid] = API_EPISODES;
+    respondWith([
+      { ...valid, show: { ...valid.show, name: 'Alkotás útja ' }, text: { title: ' Első rész ' } },
+    ]);
+
+    const [episode] = await getEpisodes(0, 1);
+
+    expect(episode.show.name).toBe('Alkotás útja');
+    expect(episode.title).toBe('Első rész');
+  });
+
   test('rejects when the API answers 200 with an error object instead of a list', async () => {
     respondWith({ status: 500, error: 'Internal Server Error', message: 'Period is too big' });
 

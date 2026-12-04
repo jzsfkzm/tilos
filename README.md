@@ -3,7 +3,8 @@
 A lean local player for [Tilos Rádió](https://tilos.hu):
 
 - **Adások**: every broadcast, newest first, going back a week at a time
-- **Kedvencek**: star a show, then see the newest episodes of the shows you starred
+- **Kedvencek**: star a show, then see the newest episodes of the shows you starred, at
+  its own address, `/favorites`
 - **Player**: archived episodes with seeking, and the live stream at a quality you choose
 - **Resume**: each episode carries on where you left it, and its row shows the position
 - **Reload**: reloading the page carries on with the broadcast that was on; a fresh visit
@@ -18,9 +19,9 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
   loading earlier weeks again if it was further down
 - **Keyboard**: Space pauses and resumes, → skips ahead 30 seconds, ← skips back 10
 
-Favorites, the chosen live quality, the position in each episode, the last broadcast
-played and the tab you were on are kept in the browser's local storage. The scroll
-position is kept per browser tab, in session storage.
+Favorites, the chosen live quality, the position in each episode and the last broadcast
+played are kept in the browser's local storage. The scroll position is kept per browser
+tab, in session storage. Which tab is showing is in the address.
 
 ## Run
 

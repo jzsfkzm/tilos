@@ -8,7 +8,7 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { FavoritesView } from './features/favorites/FavoritesView';
 import { DAYS_STEP, daysToReach } from './features/favorites/useFavoriteEpisodes';
 import { EpisodeFeed } from './features/feed/EpisodeFeed';
@@ -17,7 +17,7 @@ import { SearchDialog } from './features/search/SearchDialog';
 import { findAnchor, readScrollAnchor, restoreAnchor, writeScrollAnchor } from './lib/scrollMemory';
 import { LiveButton } from './player/LiveButton';
 import { PlayerBar } from './player/PlayerBar';
-import { viewStore, type View } from './view';
+import { navigateTo, useView, VIEW_PATH, type View } from './view';
 
 // The station's own mark, the one in tilos.hu's header. It is loaded from there rather
 // than copied into this repo: it is theirs, and this way it follows any redesign.
@@ -27,15 +27,14 @@ const LOGO_URL = 'https://tilos.hu/tilos_radio_logo_round.svg';
 const SAVE_SCROLL_AFTER_MS = 150;
 
 export function App() {
-  // Read once and then held here, rather than subscribed to: the choice should survive a
-  // reload, but switching tabs in one browser window should not switch them in another.
-  const [view, setView] = useState<View>(viewStore.get);
-  const selectView = (next: View) => {
-    setView(next);
-    viewStore.set(next);
-    // The other tab opens at its top, and that is now the position a reload returns to.
-    scrollToRestore.current = null;
-    writeScrollAnchor(null);
+  // Which tab is showing is the page's address: / or /favorites.
+  const view = useView();
+  /** A tab is a real link. A plain click on it switches in place rather than loading the page. */
+  const follow = (target: View) => (event: MouseEvent) => {
+    // With a modifier held the click is the browser's: the link opens in a new tab or window.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigateTo(target);
   };
 
   // Where the list was scrolled to before a reload, if that was on this tab. It is put
@@ -52,7 +51,16 @@ export function App() {
     if (anchor && scrollArea.current) restoreAnchor(scrollArea.current, anchor);
   }, []);
 
+  const shownView = useRef(view);
   useEffect(() => {
+    if (shownView.current !== view) {
+      // Another tab has been opened, by a click or by Back and Forward. It starts at its
+      // top, and that is now the position a reload returns to.
+      shownView.current = view;
+      scrollToRestore.current = null;
+      writeScrollAnchor(null);
+    }
+
     const area = scrollArea.current;
     if (!area) return;
     let pending: number | undefined;
@@ -133,14 +141,21 @@ export function App() {
               <SearchRoundedIcon />
             </IconButton>
           </Toolbar>
-          <Tabs
-            value={view}
-            onChange={(_, next: View) => selectView(next)}
-            variant="fullWidth"
-            aria-label="Nézet"
-          >
-            <Tab value="feed" label="Adások" />
-            <Tab value="favorites" label="Kedvencek" />
+          <Tabs value={view} variant="fullWidth" aria-label="Nézet">
+            <Tab
+              value="feed"
+              label="Adások"
+              component="a"
+              href={VIEW_PATH.feed}
+              onClick={follow('feed')}
+            />
+            <Tab
+              value="favorites"
+              label="Kedvencek"
+              component="a"
+              href={VIEW_PATH.favorites}
+              onClick={follow('favorites')}
+            />
           </Tabs>
         </Container>
       </AppBar>

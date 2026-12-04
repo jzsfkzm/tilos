@@ -726,49 +726,101 @@ describe('loading the page again', () => {
   });
 });
 
-describe('the selected tab', () => {
+describe('the tabs', () => {
   const tab = (name: string) => screen.getByRole('tab', { name });
+  const isSelected = (name: string) => tab(name).getAttribute('aria-selected') === 'true';
 
-  test('is Adások on a first visit', () => {
+  test('are links to / and /favorites', () => {
     mockApi(EPISODES);
     renderApp();
 
-    expect(tab('Adások')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Adások')).toHaveAttribute('href', '/');
+    expect(tab('Kedvencek')).toHaveAttribute('href', '/favorites');
   });
 
-  test('is still the one chosen when the page is loaded again', async () => {
+  test('Adások is what / shows', () => {
+    mockApi(EPISODES);
+    renderApp();
+
+    expect(isSelected('Adások')).toBe(true);
+  });
+
+  test('Kedvencek is what /favorites shows, opened directly', () => {
+    window.history.replaceState(null, '', '/favorites');
+    mockApi(EPISODES);
+
+    renderApp();
+
+    expect(isSelected('Kedvencek')).toBe(true);
+    expect(screen.getByText(/Még nincs kedvenc műsorod/)).toBeVisible();
+  });
+
+  test('clicking a tab goes to its address without loading the page again', async () => {
+    mockApi(EPISODES);
+    const { user } = renderApp();
+
+    await user.click(tab('Kedvencek'));
+
+    expect(window.location.pathname).toBe('/favorites');
+    expect(isSelected('Kedvencek')).toBe(true);
+
+    await user.click(tab('Adások'));
+
+    expect(window.location.pathname).toBe('/');
+    expect(isSelected('Adások')).toBe(true);
+  });
+
+  test('a reload stays on the tab, which is no longer kept in storage', async () => {
     mockApi(EPISODES);
     const page = renderApp();
     await page.user.click(tab('Kedvencek'));
-    expect(localStorage.getItem('tilos.view.v1')).toBe('"favorites"');
     page.closePage();
 
     renderApp({ reloaded: true });
 
-    expect(tab('Kedvencek')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/Még nincs kedvenc műsorod/)).toBeVisible();
+    expect(isSelected('Kedvencek')).toBe(true);
+    expect(localStorage.getItem('tilos.view.v1')).toBeNull();
   });
 
-  test('goes back to Adások once that is chosen again', async () => {
+  test('Back returns to the tab before', async () => {
     mockApi(EPISODES);
-    const page = renderApp();
-    await page.user.click(tab('Kedvencek'));
-    await page.user.click(tab('Adások'));
-    page.closePage();
+    const { user } = renderApp();
+    await user.click(tab('Kedvencek'));
+
+    act(() => window.history.back());
+
+    await waitFor(() => expect(isSelected('Adások')).toBe(true));
+    expect(window.location.pathname).toBe('/');
+  });
+
+  test('a click with Cmd or Ctrl held is left to the browser, to open a new tab', () => {
+    mockApi(EPISODES);
+    renderApp();
+
+    // Not prevented, so the browser follows the link its own way; this page stays put.
+    const untouched = fireEvent.click(tab('Kedvencek'), { metaKey: true });
+
+    expect(untouched).toBe(true);
+    expect(window.location.pathname).toBe('/');
+  });
+
+  test('clicking the tab already showing does not load the page again', () => {
+    mockApi(EPISODES);
+    renderApp();
+
+    const untouched = fireEvent.click(tab('Adások'));
+
+    expect(untouched).toBe(false);
+    expect(window.location.pathname).toBe('/');
+  });
+
+  test('an address that is neither shows Adások', () => {
+    window.history.replaceState(null, '', '/somewhere/else');
+    mockApi(EPISODES);
 
     renderApp();
 
-    expect(tab('Adások')).toHaveAttribute('aria-selected', 'true');
-  });
-
-  test('falls back to Adások when storage holds something else', () => {
-    localStorage.setItem('tilos.view.v1', '"settings"');
-    window.dispatchEvent(new StorageEvent('storage', { key: 'tilos.view.v1' }));
-    mockApi(EPISODES);
-
-    renderApp();
-
-    expect(tab('Adások')).toHaveAttribute('aria-selected', 'true');
+    expect(isSelected('Adások')).toBe(true);
   });
 });
 

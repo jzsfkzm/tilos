@@ -1,9 +1,40 @@
-import { createPersistentStore } from './lib/persistentStore';
+import { useSyncExternalStore } from 'react';
 
 /** The two tabs. */
 export type View = 'feed' | 'favorites';
 
-/** The tab the listener was last on, so the next page load opens on it. */
-export const viewStore = createPersistentStore<View>('tilos.view.v1', 'feed', (stored) =>
-  stored === 'favorites' ? 'favorites' : 'feed',
-);
+/**
+ * Each tab has its own address, so it can be linked to and bookmarked, a reload stays on
+ * it, and Back and Forward move between the two.
+ */
+export const VIEW_PATH: Record<View, string> = { feed: '/', favorites: '/favorites' };
+
+/** The tab an address shows. Anything unrecognised shows the feed. */
+export function viewAt(pathname: string): View {
+  return pathname.replace(/\/+$/, '') === VIEW_PATH.favorites ? 'favorites' : 'feed';
+}
+
+// pushState tells nobody that the address changed, so the views listen here as well as
+// to the popstate that Back and Forward cause.
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  window.addEventListener('popstate', listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('popstate', listener);
+  };
+}
+
+/** Goes to a tab's address without loading the page again. */
+export function navigateTo(view: View): void {
+  if (viewAt(window.location.pathname) === view) return;
+  window.history.pushState(null, '', VIEW_PATH[view]);
+  listeners.forEach((listener) => listener());
+}
+
+/** The tab the current address shows. Re-renders when the address changes. */
+export function useView(): View {
+  return useSyncExternalStore(subscribe, () => viewAt(window.location.pathname));
+}

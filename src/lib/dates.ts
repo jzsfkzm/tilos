@@ -1,0 +1,89 @@
+// Tilos broadcasts from Budapest and its schedule is in Budapest time, so every date the
+// app shows is rendered in that zone, not the viewer's.
+const TIME_ZONE = 'Europe/Budapest';
+const LOCALE = 'hu-HU';
+
+const timeFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const dayFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  month: 'long',
+  day: 'numeric',
+  weekday: 'long',
+});
+const dayWithYearFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  weekday: 'long',
+});
+const shortDateTimeFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const dayPartsFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** "15:00" */
+export function formatTime(ms: number): string {
+  return timeFormat.format(ms);
+}
+
+/** "15:00–16:30" */
+export function formatTimeRange(from: number, to: number): string {
+  return `${formatTime(from)}–${formatTime(to)}`;
+}
+
+/** "dec. 3. 15:00" */
+export function formatShortDateTime(ms: number): string {
+  return shortDateTimeFormat.format(ms);
+}
+
+/** The Budapest calendar day as "2026-12-03". Sorts and compares as a string. */
+export function dayKey(ms: number): string {
+  const parts = dayPartsFormat.formatToParts(ms);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+/**
+ * A heading for the day `ms` falls on: "Ma · december 4., péntek", "Tegnap · …", or the
+ * plain date, with the year added once it differs from the current one.
+ */
+export function formatDay(ms: number, now: number): string {
+  const key = dayKey(ms);
+  const today = dayKey(now);
+  const sameYear = key.slice(0, 4) === today.slice(0, 4);
+  const date = (sameYear ? dayFormat : dayWithYearFormat).format(ms);
+  if (key === today) return `Ma · ${date}`;
+  if (key === previousDayKey(today)) return `Tegnap · ${date}`;
+  return date;
+}
+
+/** Playback position as "1:02:03", or "2:03" under an hour. */
+export function formatClock(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
+function previousDayKey(key: string): string {
+  const [year, month, day] = key.split('-').map(Number);
+  // Calendar arithmetic on the key itself, so a 23- or 25-hour day cannot skew it.
+  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
+}

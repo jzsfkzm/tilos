@@ -1,15 +1,18 @@
-import CssBaseline from '@mui/material/CssBaseline';
-import { ThemeProvider } from '@mui/material/styles';
+import { QueryClient } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { theme } from './theme';
+import { AppProviders } from './AppProviders';
+import { liveStreamStore } from './player/liveStreams';
+import { Player } from './player/player';
+
+const player = new Player(new Audio(), liveStreamStore);
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <AppProviders player={player} queryClient={queryClient}>
       <App />
-    </ThemeProvider>
+    </AppProviders>
   </StrictMode>,
 );

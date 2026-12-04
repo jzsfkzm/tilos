@@ -1,9 +1,15 @@
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
+import Container from '@mui/material/Container';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
+import { useCallback, useState } from 'react';
+import { EpisodeFeed } from './features/feed/EpisodeFeed';
 
 export function App() {
+  const [feedWindows, setFeedWindows] = useState(1);
+  const loadEarlier = useCallback(() => setFeedWindows((count) => count + 1), []);
+
   return (
     // The bars stay put and only the middle scrolls, so sticky headings inside it need no offset.
     <Box sx={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
@@ -14,7 +20,11 @@ export function App() {
           </Typography>
         </Toolbar>
       </AppBar>
-      <Box component="main" sx={{ flex: 1, overflowY: 'auto' }} />
+      <Box component="main" sx={{ flex: 1, overflowY: 'auto' }}>
+        <Container maxWidth="md" disableGutters>
+          <EpisodeFeed windows={feedWindows} onLoadMore={loadEarlier} />
+        </Container>
+      </Box>
     </Box>
   );
 }

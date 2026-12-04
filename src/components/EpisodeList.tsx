@@ -1,0 +1,59 @@
+import List from '@mui/material/List';
+import ListSubheader from '@mui/material/ListSubheader';
+import { useCallback, useMemo } from 'react';
+import type { Episode } from '../api/types';
+import { toggleFavorite, useFavorites } from '../favorites/favorites';
+import { findOnAir, groupByDay } from '../lib/episodes';
+import { usePlayer, usePlayerState } from '../player/usePlayer';
+import { EpisodeRow } from './EpisodeRow';
+
+interface EpisodeListProps {
+  /** Newest first. */
+  episodes: Episode[];
+  now: number;
+}
+
+/** Broadcasts under a sticky heading per day, wired to the player and the favorites. */
+export function EpisodeList({ episodes, now }: EpisodeListProps) {
+  const player = usePlayer();
+  const { track, status } = usePlayerState();
+  const favorites = useFavorites();
+  const favoriteIds = useMemo(() => new Set(favorites.map((show) => show.id)), [favorites]);
+  const groups = useMemo(() => groupByDay(episodes, now), [episodes, now]);
+
+  const onAirKey = findOnAir(episodes, now)?.key;
+  // While the live stream plays, the row to highlight is whichever show is on air.
+  const currentKey = track?.kind === 'episode' ? track.episode.key : track ? onAirKey : undefined;
+
+  const handlePlay = useCallback(
+    (episode: Episode, isOnAir: boolean, isCurrent: boolean) => {
+      if (isCurrent) player.toggle();
+      else if (isOnAir) player.playLive();
+      else player.playEpisode(episode);
+    },
+    [player],
+  );
+
+  return (
+    <List disablePadding subheader={<li />} sx={{ '& ul': { p: 0 } }}>
+      {groups.map((group) => (
+        <li key={group.key}>
+          <ul>
+            <ListSubheader sx={{ bgcolor: 'background.default' }}>{group.label}</ListSubheader>
+            {group.episodes.map((episode) => (
+              <EpisodeRow
+                key={episode.key}
+                episode={episode}
+                isOnAir={episode.key === onAirKey}
+                playback={episode.key === currentKey ? status : null}
+                isFavorite={favoriteIds.has(episode.show.id)}
+                onPlay={handlePlay}
+                onToggleFavorite={toggleFavorite}
+              />
+            ))}
+          </ul>
+        </li>
+      ))}
+    </List>
+  );
+}

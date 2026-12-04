@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import type { Episode } from '../api/types';
 import { toggleFavorite, useFavorites } from '../favorites/favorites';
 import { findOnAir, groupByDay } from '../lib/episodes';
+import { usePositions } from '../player/positions';
 import { usePlayer, usePlayerState } from '../player/usePlayer';
 import { EpisodeRow } from './EpisodeRow';
 
@@ -18,6 +19,7 @@ export function EpisodeList({ episodes, now }: EpisodeListProps) {
   const player = usePlayer();
   const { track, status } = usePlayerState();
   const favorites = useFavorites();
+  const positions = usePositions();
   const favoriteIds = useMemo(() => new Set(favorites.map((show) => show.id)), [favorites]);
   const groups = useMemo(() => groupByDay(episodes, now), [episodes, now]);
 
@@ -46,6 +48,11 @@ export function EpisodeList({ episodes, now }: EpisodeListProps) {
                 episode={episode}
                 isOnAir={episode.key === onAirKey}
                 playback={episode.key === currentKey ? status : null}
+                // Not on the row that is loaded: the player bar shows its position, and
+                // leaving it out spares that row a re-render on every save.
+                resumeAt={
+                  episode.key === currentKey ? null : (positions[episode.key]?.seconds ?? null)
+                }
                 isFavorite={favoriteIds.has(episode.show.id)}
                 onPlay={handlePlay}
                 onToggleFavorite={toggleFavorite}

@@ -586,3 +586,62 @@ describe('keyboard shortcuts', () => {
     expect(audio.pause).not.toHaveBeenCalled();
   });
 });
+
+describe('resuming episodes', () => {
+  const MANA_MANA_ROW = 'Mana Mana, 15:00–16:30, MANA MANA 1214 - Urban Vinyl';
+
+  test('marks an episode left part-way and carries on there when it is played again', async () => {
+    mockApi(EPISODES);
+    const { audio, user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    act(() => {
+      audio.startPlaying();
+      audio.advanceTo(754);
+    });
+
+    await user.click(screen.getByRole('button', { name: /^Lejátszás: Optimal/ }));
+
+    const row = screen.getByRole('button', {
+      name: `Lejátszás: ${MANA_MANA_ROW}, folytatás: 12:34`,
+    });
+    expect(within(row).getByText('12:34')).toBeVisible();
+
+    await user.click(row);
+
+    expect(audio.element.src).toBe(manaMana.audioUrl);
+    expect(audio.element.currentTime).toBe(754);
+    const bar = within(screen.getByRole('contentinfo', { name: 'Lejátszó' }));
+    expect(bar.getByText('12:34')).toBeVisible();
+  });
+
+  test('does not mark the episode that is loaded, whose position is in the player bar', async () => {
+    mockApi(EPISODES);
+    const { audio, user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+
+    act(() => {
+      audio.startPlaying();
+      audio.advanceTo(754);
+    });
+
+    expect(screen.getByRole('button', { name: `Szünet: ${MANA_MANA_ROW}` })).toBeVisible();
+  });
+
+  test('marks and resumes episodes left on an earlier visit', async () => {
+    localStorage.setItem(
+      'tilos.positions.v1',
+      JSON.stringify({ [manaMana.key]: { seconds: 3723, savedAt: NOW - 1000 } }),
+    );
+    window.dispatchEvent(new StorageEvent('storage', { key: 'tilos.positions.v1' }));
+    mockApi(EPISODES);
+    const { audio, user } = renderApp();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: `Lejátszás: ${MANA_MANA_ROW}, folytatás: 1:02:03`,
+      }),
+    );
+
+    expect(audio.element.currentTime).toBe(3723);
+  });
+});

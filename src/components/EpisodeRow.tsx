@@ -9,13 +9,12 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import { memo } from 'react';
-import type { Episode, ShowType } from '../api/types';
+import type { Episode } from '../api/types';
 import type { FavoriteShow } from '../favorites/favorites';
+import { useMessages } from '../i18n/language';
 import { formatClock, formatTimeRange } from '../lib/dates';
 import type { PlayerStatus } from '../player/player';
 import { FavoriteButton } from './FavoriteButton';
-
-const TYPE_LABEL: Record<ShowType, string> = { MUSIC: 'zene', SPEECH: 'szöveg' };
 
 export interface EpisodeRowProps {
   episode: Episode;
@@ -43,17 +42,18 @@ export const EpisodeRow = memo(function EpisodeRow({
   onPlay,
   onToggleFavorite,
 }: EpisodeRowProps) {
+  const t = useMessages();
   const { show, title } = episode;
   const time = formatTimeRange(episode.plannedFrom, episode.plannedTo);
   const isPlayable = isOnAir || episode.audioUrl !== null;
   const isActive = playback === 'loading' || playback === 'playing';
 
-  const action = isActive ? 'Szünet' : isOnAir ? 'Élő adás hallgatása' : 'Lejátszás';
-  const unavailable = isPlayable ? null : 'a felvétel még nem érhető el';
+  const action = isActive ? t.pause : isOnAir ? t.listenLive : t.play;
+  const unavailable = isPlayable ? null : t.recordingNotYet;
   const resume = resumeAt === null ? null : formatClock(resumeAt);
   const shown = [time, title, unavailable].filter(Boolean);
   // The resume position is a chip on screen, so it is only spelled out for screen readers.
-  const spoken = [time, title, resume && `folytatás: ${resume}`, unavailable].filter(Boolean);
+  const spoken = [time, title, resume && t.resumeAt(resume), unavailable].filter(Boolean);
 
   return (
     <ListItem
@@ -100,11 +100,11 @@ export const EpisodeRow = memo(function EpisodeRow({
           />
         )}
         {isOnAir ? (
-          <Chip label="ÉLŐ" size="small" color="error" sx={{ ml: 1 }} />
+          <Chip label={t.liveBadge} size="small" color="error" sx={{ ml: 1 }} />
         ) : (
           show.type && (
             <Chip
-              label={TYPE_LABEL[show.type]}
+              label={show.type === 'MUSIC' ? t.music : t.speech}
               size="small"
               variant="outlined"
               sx={{ ml: 1, display: { xs: 'none', sm: 'inline-flex' } }}

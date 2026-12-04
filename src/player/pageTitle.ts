@@ -1,4 +1,6 @@
 import type { Episode } from '../api/types';
+import type { Language } from '../i18n/messages';
+import { MESSAGES } from '../i18n/messages';
 import { formatShortDateTime } from '../lib/dates';
 import type { PlayerState } from './player';
 
@@ -12,14 +14,19 @@ export const SITE_TITLE = 'Tilos Rádió 90.3';
  *
  * @param onAir The show being broadcast now, if known, to name the live stream by.
  */
-export function pageTitle({ track, status }: PlayerState, onAir: Episode | undefined): string {
+export function pageTitle(
+  { track, status }: PlayerState,
+  onAir: Episode | undefined,
+  language: Language,
+): string {
   if (!track) return SITE_TITLE;
+  const t = MESSAGES[language];
   const what =
     track.kind === 'episode'
-      ? `${track.episode.show.name} · ${formatShortDateTime(track.episode.plannedFrom)}`
+      ? `${track.episode.show.name} · ${formatShortDateTime(track.episode.plannedFrom, language)}`
       : onAir
-        ? `Élő: ${onAir.show.name}`
-        : 'Élő adás';
+        ? `${t.live}: ${onAir.show.name}`
+        : t.liveStream;
   const isPlaying = status === 'playing' || status === 'loading';
   return `${isPlaying ? '▶ ' : ''}${what} – ${SITE_TITLE}`;
 }

@@ -296,7 +296,7 @@ describe('the live stream', () => {
     expect(options.map((option) => option.textContent)).toEqual([
       'MP3 · 256 kbps',
       'MP3 · 128 kbps',
-      'MP3 · 32 kbps (mobil)',
+      'MP3 · 32 kbps',
       'Opus',
     ]);
     expect(options.map((option) => option.getAttribute('aria-checked'))).toEqual([
@@ -1182,7 +1182,7 @@ describe('searching for a show', () => {
     const rendered = renderApp();
     await rendered.user.click(screen.getByRole('button', { name: 'Keresés' }));
     const modal = within(await screen.findByRole('dialog', { name: 'Műsorok keresése' }));
-    return { ...rendered, modal, field: modal.getByPlaceholderText('Search') };
+    return { ...rendered, modal, field: modal.getByPlaceholderText('Keresés') };
   }
 
   const hitNames = () =>
@@ -1260,7 +1260,7 @@ describe('searching for a show', () => {
     await user.click(await screen.findByRole('button', { name: 'Kedvenc műsor: Optimal' }));
 
     await user.click(screen.getByRole('button', { name: 'Keresés' }));
-    await user.type(await screen.findByPlaceholderText('Search'), 'opti');
+    await user.type(await screen.findByPlaceholderText('Keresés'), 'opti');
 
     const modal = within(screen.getByRole('dialog'));
     expect(await modal.findByRole('button', { name: 'Kedvenc műsor: Optimal' })).toHaveAttribute(
@@ -1291,7 +1291,7 @@ describe('searching for a show', () => {
 
     await user.click(screen.getByRole('button', { name: 'Keresés' }));
 
-    expect(await screen.findByPlaceholderText('Search')).toHaveValue('');
+    expect(await screen.findByPlaceholderText('Keresés')).toHaveValue('');
   });
 
   test('a space typed in the phrase is a space, not play or pause', async () => {
@@ -1301,9 +1301,9 @@ describe('searching for a show', () => {
     act(() => audio.startPlaying());
     await user.click(screen.getByRole('button', { name: 'Keresés' }));
 
-    await user.type(await screen.findByPlaceholderText('Search'), 'radio africa');
+    await user.type(await screen.findByPlaceholderText('Keresés'), 'radio africa');
 
-    expect(screen.getByPlaceholderText('Search')).toHaveValue('radio africa');
+    expect(screen.getByPlaceholderText('Keresés')).toHaveValue('radio africa');
     expect(audio.pause).not.toHaveBeenCalled();
   });
 
@@ -1319,8 +1319,199 @@ describe('searching for a show', () => {
     expect(alert).toHaveTextContent('Nem sikerült betölteni a műsorokat.');
 
     await user.click(within(alert).getByRole('button', { name: 'Újra' }));
-    await user.type(modal.getByPlaceholderText('Search'), 'mana');
+    await user.type(modal.getByPlaceholderText('Keresés'), 'mana');
 
     expect(await modal.findByRole('button', { name: 'Kedvenc műsor: Mana Mana' })).toBeVisible();
+  });
+});
+
+describe('the settings drawer', () => {
+  /** Opens the settings from the logo. `name` is what the drawer is called in the current language. */
+  async function openSettings(name = 'Beállítások') {
+    mockApi(EPISODES, [makeCatalogueShow('Mana Mana')]);
+    const rendered = renderApp();
+    await screen.findByRole('button', { name: /Mana Mana.*1214/ });
+    await rendered.user.click(screen.getByRole('button', { name }));
+    return { ...rendered, drawer: within(await screen.findByRole('dialog', { name })) };
+  }
+
+  const checked = (group: HTMLElement) =>
+    within(group)
+      .getAllByRole('radio')
+      .filter((radio) => (radio as HTMLInputElement).checked)
+      .map((radio) => radio.closest('label')?.textContent);
+
+  test('opens from the logo, with the language and the mode to choose', async () => {
+    const { drawer } = await openSettings();
+
+    const language = drawer.getByRole('radiogroup', { name: 'Nyelv' });
+    expect(within(language).getAllByRole('radio')).toHaveLength(2);
+    expect(within(language).getByRole('radio', { name: 'Magyar' })).toBeChecked();
+    expect(within(language).getByRole('radio', { name: 'English' })).not.toBeChecked();
+
+    const mode = drawer.getByRole('radiogroup', { name: 'Megjelenés' });
+    expect(
+      within(mode)
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent),
+    ).toEqual(['Nappali', 'Éjszakai', 'Rendszer szerinti']);
+    expect(checked(mode)).toEqual(['Rendszer szerinti']);
+  });
+
+  test('its X closes it', async () => {
+    const { drawer, user } = await openSettings();
+
+    await user.click(drawer.getByRole('button', { name: 'Bezárás' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  describe('choosing English', () => {
+    async function switchToEnglish() {
+      const context = await openSettings();
+      await context.user.click(context.drawer.getByRole('radio', { name: 'English' }));
+      return context;
+    }
+
+    test('rewords the drawer itself, keeping each language named in its own', async () => {
+      await switchToEnglish();
+
+      const drawer = within(screen.getByRole('dialog', { name: 'Settings' }));
+      const language = drawer.getByRole('radiogroup', { name: 'Language' });
+      expect(checked(language)).toEqual(['English']);
+      expect(within(language).getByRole('radio', { name: 'Magyar' })).toBeInTheDocument();
+      expect(
+        within(drawer.getByRole('radiogroup', { name: 'Mode' }))
+          .getAllByRole('radio')
+          .map((radio) => radio.closest('label')?.textContent),
+      ).toEqual(['Day', 'Night', 'System default']);
+    });
+
+    test('rewords the rest of the interface at once', async () => {
+      const { user } = await switchToEnglish();
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      expect(screen.getByRole('tab', { name: 'Broadcasts' })).toBeVisible();
+      expect(screen.getByRole('tab', { name: 'Favorites' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Live' })).toBeVisible();
+      expect(screen.getByText('Today · Friday 4 December')).toBeVisible();
+      expect(screen.queryAllByRole('button', { name: /^Lejátszás: / })).toHaveLength(0);
+      expect(
+        screen.getByRole('button', {
+          name: 'Play: Mana Mana, 15:00–16:30, MANA MANA 1214 - Urban Vinyl',
+        }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole('button', { name: 'Listen live: Roadmovie, 15:00–16:30' }),
+      ).toBeVisible();
+      expect(screen.getAllByRole('button', { name: 'Favorite show: Mana Mana' })).not.toHaveLength(
+        0,
+      );
+      expect(screen.getByRole('button', { name: 'Load earlier' })).toBeVisible();
+    });
+
+    test('marks the page as English and remembers the choice', async () => {
+      const page = await switchToEnglish();
+
+      expect(document.documentElement.lang).toBe('en');
+      expect(localStorage.getItem('tilos.language.v1')).toBe('"en"');
+      page.closePage();
+
+      renderApp({ reloaded: true });
+
+      expect(screen.getByRole('tab', { name: 'Broadcasts' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Settings' })).toBeVisible();
+    });
+
+    test('rewords the player and the tab title', async () => {
+      const { audio, user } = await switchToEnglish();
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      await user.click(screen.getByRole('button', { name: /^Play: Mana Mana/ }));
+      act(() => audio.startPlaying());
+
+      const bar = within(screen.getByRole('contentinfo', { name: 'Player' }));
+      expect(bar.getByText('3 Dec, 15:00 · MANA MANA 1214 - Urban Vinyl')).toBeVisible();
+      expect(bar.getByRole('button', { name: 'Pause' })).toBeVisible();
+      expect(bar.getByRole('button', { name: 'Back 10 seconds' })).toBeVisible();
+      expect(bar.getByRole('button', { name: 'Forward 30 seconds' })).toBeVisible();
+      expect(document.title).toBe('▶ Mana Mana · 3 Dec, 15:00 – Tilos Rádió 90.3');
+    });
+
+    test('gives the search its English placeholder', async () => {
+      const { user } = await switchToEnglish();
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+
+      const modal = within(await screen.findByRole('dialog', { name: 'Search shows' }));
+      expect(modal.getByPlaceholderText('Search')).toHaveFocus();
+      expect(await modal.findByText("Type a show's name.")).toBeVisible();
+    });
+
+    test('and Magyar switches it back', async () => {
+      const { user } = await switchToEnglish();
+
+      await user.click(screen.getByRole('radio', { name: 'Magyar' }));
+
+      expect(screen.getByRole('dialog', { name: 'Beállítások' })).toBeVisible();
+      expect(document.documentElement.lang).toBe('hu');
+      expect(localStorage.getItem('tilos.language.v1')).toBe('"hu"');
+    });
+  });
+
+  describe('choosing the mode', () => {
+    const scheme = () =>
+      ['light', 'dark'].filter((name) => document.documentElement.classList.contains(name));
+
+    test('Night makes the page dark and Day makes it light', async () => {
+      const { drawer, user } = await openSettings();
+
+      await user.click(drawer.getByRole('radio', { name: 'Éjszakai' }));
+      expect(scheme()).toEqual(['dark']);
+      expect(localStorage.getItem('mui-mode')).toBe('dark');
+
+      await user.click(drawer.getByRole('radio', { name: 'Nappali' }));
+      expect(scheme()).toEqual(['light']);
+      expect(localStorage.getItem('mui-mode')).toBe('light');
+    });
+
+    test('System default goes back to following the system', async () => {
+      const { drawer, user } = await openSettings();
+      await user.click(drawer.getByRole('radio', { name: 'Éjszakai' }));
+
+      await user.click(drawer.getByRole('radio', { name: 'Rendszer szerinti' }));
+
+      expect(localStorage.getItem('mui-mode')).toBe('system');
+      expect(drawer.getByRole('radio', { name: 'Rendszer szerinti' })).toBeChecked();
+    });
+
+    test('is still chosen when the page is loaded again', async () => {
+      const page = await openSettings();
+      await page.user.click(page.drawer.getByRole('radio', { name: 'Éjszakai' }));
+      page.closePage();
+
+      const { user } = renderApp({ reloaded: true });
+      await user.click(screen.getByRole('button', { name: 'Beállítások' }));
+
+      expect(await screen.findByRole('radio', { name: 'Éjszakai' })).toBeChecked();
+      expect(scheme()).toEqual(['dark']);
+    });
+
+    test("colours the browser's own chrome to match", async () => {
+      const themeColor = document.createElement('meta');
+      themeColor.name = 'theme-color';
+      themeColor.content = '#f5f5f5';
+      document.head.append(themeColor);
+      const { drawer, user } = await openSettings();
+
+      await user.click(drawer.getByRole('radio', { name: 'Éjszakai' }));
+
+      expect(themeColor).toHaveAttribute('content', '#1e1e1e');
+      themeColor.remove();
+    });
   });
 });

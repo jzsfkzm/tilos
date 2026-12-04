@@ -3,6 +3,7 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useEffect, useRef } from 'react';
+import { useMessages } from '../i18n/language';
 
 interface ListFooterProps {
   isBusy: boolean;
@@ -18,6 +19,7 @@ interface ListFooterProps {
 
 /** What sits under an episode list: a spinner, a failure with retry, or "load earlier". */
 export function ListFooter({ isBusy, isError, onRetry, onLoadMore, autoLoad }: ListFooterProps) {
+  const t = useMessages();
   const sentinel = useRef<HTMLDivElement>(null);
   const canLoadMore = !isBusy && !isError;
   const watch = canLoadMore && autoLoad;
@@ -46,16 +48,16 @@ export function ListFooter({ isBusy, isError, onRetry, onLoadMore, autoLoad }: L
           severity="error"
           action={
             <Button color="inherit" size="small" onClick={onRetry}>
-              Újra
+              {t.retry}
             </Button>
           }
         >
-          Nem sikerült betölteni az adásokat.
+          {t.episodesLoadFailed}
         </Alert>
       ) : isBusy ? (
-        <CircularProgress aria-label="Betöltés" />
+        <CircularProgress aria-label={t.loading} />
       ) : (
-        <Button onClick={onLoadMore}>Korábbiak betöltése</Button>
+        <Button onClick={onLoadMore}>{t.loadEarlier}</Button>
       )}
       <div ref={sentinel} />
     </Box>

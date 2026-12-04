@@ -28,7 +28,7 @@ export const LIVE_STREAMS = [
   },
   {
     id: 'mp3-32',
-    label: 'MP3 · 32 kbps (mobil)',
+    label: 'MP3 · 32 kbps',
     shortLabel: '32 kbps',
     url: 'https://stream.tilos.hu/tilos_32.mp3',
   },

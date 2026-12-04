@@ -15,7 +15,8 @@ interface AppProvidersProps {
 /** Everything the app's components expect above them. Tests pass in their own player and client. */
 export function AppProviders({ player, queryClient, children }: AppProvidersProps) {
   return (
-    <ThemeProvider theme={theme}>
+    // noSsr: there is no server render to match, so the chosen mode applies on the first paint.
+    <ThemeProvider theme={theme} noSsr>
       <CssBaseline />
       <QueryClientProvider client={queryClient}>
         <PlayerContext value={player}>{children}</PlayerContext>

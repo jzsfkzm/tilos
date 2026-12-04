@@ -1,30 +1,16 @@
+import { MESSAGES, type Language } from '../i18n/messages';
+
 // Tilos broadcasts from Budapest and its schedule is in Budapest time, so every date the
 // app shows is rendered in that zone, not the viewer's.
 const TIME_ZONE = 'Europe/Budapest';
-const LOCALE = 'hu-HU';
 
-const timeFormat = new Intl.DateTimeFormat(LOCALE, {
+// Dates are worded in the interface language. For English that is the British form,
+// which like the Hungarian one uses the 24-hour clock the station's schedule is written in.
+const LOCALE: Record<Language, string> = { hu: 'hu-HU', en: 'en-GB' };
+
+// Times of day look the same in both, so one format serves.
+const timeFormat = new Intl.DateTimeFormat(LOCALE.hu, {
   timeZone: TIME_ZONE,
-  hour: '2-digit',
-  minute: '2-digit',
-});
-const dayFormat = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: TIME_ZONE,
-  month: 'long',
-  day: 'numeric',
-  weekday: 'long',
-});
-const dayWithYearFormat = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: TIME_ZONE,
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  weekday: 'long',
-});
-const shortDateTimeFormat = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: TIME_ZONE,
-  month: 'short',
-  day: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
 });
@@ -34,6 +20,35 @@ const dayPartsFormat = new Intl.DateTimeFormat('en-US', {
   month: '2-digit',
   day: '2-digit',
 });
+
+function dateFormats(locale: string) {
+  return {
+    day: new Intl.DateTimeFormat(locale, {
+      timeZone: TIME_ZONE,
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long',
+    }),
+    dayWithYear: new Intl.DateTimeFormat(locale, {
+      timeZone: TIME_ZONE,
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long',
+    }),
+    shortDateTime: new Intl.DateTimeFormat(locale, {
+      timeZone: TIME_ZONE,
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  };
+}
+const FORMATS: Record<Language, ReturnType<typeof dateFormats>> = {
+  hu: dateFormats(LOCALE.hu),
+  en: dateFormats(LOCALE.en),
+};
 
 /** "15:00" */
 export function formatTime(ms: number): string {
@@ -45,9 +60,9 @@ export function formatTimeRange(from: number, to: number): string {
   return `${formatTime(from)}–${formatTime(to)}`;
 }
 
-/** "dec. 3. 15:00" */
-export function formatShortDateTime(ms: number): string {
-  return shortDateTimeFormat.format(ms);
+/** "dec. 3. 15:00", or in English "3 Dec, 15:00" */
+export function formatShortDateTime(ms: number, language: Language): string {
+  return FORMATS[language].shortDateTime.format(ms);
 }
 
 /** The Budapest calendar day as "2026-12-03". Sorts and compares as a string. */
@@ -62,13 +77,14 @@ export function dayKey(ms: number): string {
  * A heading for the day `ms` falls on: "Ma · december 4., péntek", "Tegnap · …", or the
  * plain date, with the year added once it differs from the current one.
  */
-export function formatDay(ms: number, now: number): string {
+export function formatDay(ms: number, now: number, language: Language): string {
   const key = dayKey(ms);
   const today = dayKey(now);
   const sameYear = key.slice(0, 4) === today.slice(0, 4);
-  const date = (sameYear ? dayFormat : dayWithYearFormat).format(ms);
-  if (key === today) return `Ma · ${date}`;
-  if (key === previousDayKey(today)) return `Tegnap · ${date}`;
+  const { day, dayWithYear } = FORMATS[language];
+  const date = (sameYear ? day : dayWithYear).format(ms);
+  if (key === today) return `${MESSAGES[language].today} · ${date}`;
+  if (key === previousDayKey(today)) return `${MESSAGES[language].yesterday} · ${date}`;
   return date;
 }
 

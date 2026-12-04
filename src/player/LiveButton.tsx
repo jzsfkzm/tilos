@@ -6,6 +6,7 @@ import ButtonGroup from '@mui/material/ButtonGroup';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import { useState } from 'react';
+import { useMessages } from '../i18n/language';
 import {
   liveStreamById,
   liveStreamStore,
@@ -16,6 +17,7 @@ import { usePlayer } from './usePlayer';
 
 /** Tunes in to the live stream, with a menu beside it for choosing the stream quality. */
 export function LiveButton() {
+  const t = useMessages();
   const player = usePlayer();
   const current = liveStreamById(useLiveStreamId());
   const [streams] = useState(playableLiveStreams);
@@ -30,10 +32,10 @@ export function LiveButton() {
           onClick={player.playLive}
           sx={{ px: { xs: 1.5, sm: 2 } }}
         >
-          Élő
+          {t.live}
         </Button>
         <Button
-          aria-label={`Élő adás hangminősége: ${current.label}`}
+          aria-label={`${t.liveQuality}: ${current.label}`}
           aria-haspopup="menu"
           aria-expanded={isMenuOpen}
           onClick={(event) => setMenuAnchor(event.currentTarget)}
@@ -52,7 +54,7 @@ export function LiveButton() {
         onClose={() => setMenuAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ list: { 'aria-label': 'Élő adás hangminősége' } }}
+        slotProps={{ list: { 'aria-label': t.liveQuality } }}
       >
         {streams.map((stream) => (
           <MenuItem

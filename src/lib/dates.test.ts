@@ -32,7 +32,7 @@ test('formatTimeRange joins start and end', () => {
 });
 
 test('formatShortDateTime gives a compact date with time', () => {
-  expect(formatShortDateTime(Date.UTC(2026, 11, 3, 14, 0))).toBe('dec. 3. 15:00');
+  expect(formatShortDateTime(Date.UTC(2026, 11, 3, 14, 0), 'hu')).toBe('dec. 3. 15:00');
 });
 
 describe('dayKey', () => {
@@ -50,26 +50,28 @@ describe('formatDay', () => {
   const now = Date.UTC(2026, 11, 4, 14, 24);
 
   test('marks today', () => {
-    expect(formatDay(Date.UTC(2026, 11, 4, 6, 0), now)).toBe('Ma · december 4., péntek');
+    expect(formatDay(Date.UTC(2026, 11, 4, 6, 0), now, 'hu')).toBe('Ma · december 4., péntek');
   });
 
   test('marks yesterday', () => {
-    expect(formatDay(Date.UTC(2026, 11, 3, 14, 0), now)).toBe('Tegnap · december 3., csütörtök');
+    expect(formatDay(Date.UTC(2026, 11, 3, 14, 0), now, 'hu')).toBe(
+      'Tegnap · december 3., csütörtök',
+    );
   });
 
   test('marks yesterday across a month boundary', () => {
     const firstOfMonth = Date.UTC(2026, 11, 1, 10, 0);
-    expect(formatDay(Date.UTC(2026, 10, 30, 10, 0), firstOfMonth)).toBe(
+    expect(formatDay(Date.UTC(2026, 10, 30, 10, 0), firstOfMonth, 'hu')).toBe(
       'Tegnap · november 30., hétfő',
     );
   });
 
   test('gives the plain date for earlier days', () => {
-    expect(formatDay(Date.UTC(2026, 11, 2, 14, 0), now)).toBe('december 2., szerda');
+    expect(formatDay(Date.UTC(2026, 11, 2, 14, 0), now, 'hu')).toBe('december 2., szerda');
   });
 
   test('adds the year when it is not the current one', () => {
-    expect(formatDay(Date.UTC(2025, 11, 31, 10, 0), now)).toBe('2025. december 31., szerda');
+    expect(formatDay(Date.UTC(2025, 11, 31, 10, 0), now, 'hu')).toBe('2025. december 31., szerda');
   });
 });
 
@@ -85,5 +87,22 @@ describe('formatClock', () => {
 
   test('never goes negative', () => {
     expect(formatClock(-5)).toBe('0:00');
+  });
+});
+
+describe('in English', () => {
+  const now = Date.UTC(2026, 11, 4, 14, 24);
+
+  test('days are worded the British way, still in Budapest time', () => {
+    expect(formatDay(Date.UTC(2026, 11, 4, 6, 0), now, 'en')).toBe('Today · Friday 4 December');
+    expect(formatDay(Date.UTC(2026, 11, 3, 14, 0), now, 'en')).toBe(
+      'Yesterday · Thursday 3 December',
+    );
+    expect(formatDay(Date.UTC(2026, 11, 2, 14, 0), now, 'en')).toBe('Wednesday 2 December');
+    expect(formatDay(Date.UTC(2025, 11, 31, 10, 0), now, 'en')).toBe('Wednesday, 31 December 2025');
+  });
+
+  test('the compact date keeps the 24-hour clock', () => {
+    expect(formatShortDateTime(Date.UTC(2026, 11, 3, 14, 0), 'en')).toBe('3 Dec, 15:00');
   });
 });

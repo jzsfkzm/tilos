@@ -3,6 +3,7 @@ import ListSubheader from '@mui/material/ListSubheader';
 import { useCallback, useMemo } from 'react';
 import type { Episode } from '../api/types';
 import { toggleFavorite, useFavorites } from '../favorites/favorites';
+import { useLanguage } from '../i18n/language';
 import { findOnAir, groupByDay } from '../lib/episodes';
 import { usePositions } from '../player/positions';
 import { usePlayer, usePlayerState } from '../player/usePlayer';
@@ -21,7 +22,8 @@ export function EpisodeList({ episodes, now }: EpisodeListProps) {
   const favorites = useFavorites();
   const positions = usePositions();
   const favoriteIds = useMemo(() => new Set(favorites.map((show) => show.id)), [favorites]);
-  const groups = useMemo(() => groupByDay(episodes, now), [episodes, now]);
+  const language = useLanguage();
+  const groups = useMemo(() => groupByDay(episodes, now, language), [episodes, now, language]);
 
   const onAirKey = findOnAir(episodes, now)?.key;
   // While the live stream plays, the row to highlight is whichever show is on air.

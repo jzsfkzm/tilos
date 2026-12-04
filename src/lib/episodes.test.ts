@@ -25,7 +25,7 @@ describe('mergeStarted', () => {
 
 describe('groupByDay', () => {
   test('groups by Budapest calendar day with a heading for each', () => {
-    const groups = groupByDay([onAir, optimal, lateShow, manaMana], NOW);
+    const groups = groupByDay([onAir, optimal, lateShow, manaMana], NOW, 'hu');
 
     expect(groups).toEqual([
       { key: '2026-12-04', label: 'Ma · december 4., péntek', episodes: [onAir, optimal] },
@@ -38,7 +38,7 @@ describe('groupByDay', () => {
   });
 
   test('gives no groups for no episodes', () => {
-    expect(groupByDay([], NOW)).toEqual([]);
+    expect(groupByDay([], NOW, 'hu')).toEqual([]);
   });
 });
 
@@ -54,4 +54,11 @@ describe('findOnAir', () => {
   test('finds nothing when the list does not reach now', () => {
     expect(findOnAir([optimal, manaMana], NOW)).toBeUndefined();
   });
+});
+
+test('groupByDay words the headings in the language asked for', () => {
+  expect(groupByDay([onAir, manaMana], NOW, 'en').map((group) => group.label)).toEqual([
+    'Today · Friday 4 December',
+    'Yesterday · Thursday 3 December',
+  ]);
 });

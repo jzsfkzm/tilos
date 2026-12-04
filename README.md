@@ -13,14 +13,16 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
   first click or key press. Reloading with the keyboard while something plays avoids that
   in Chromium browsers, as does allowing sound or autoplay for the site in the browser's
   site settings
+- **Settings**: the logo opens a drawer for the language (Magyar or English) and the mode
+  (Day, Night or the system's)
 - **Search**: the magnifier opens a search over every show the station has or had, by
   name; hits can be starred from there
 - **Scroll position**: a reload puts the list back exactly where it was scrolled to,
   loading earlier weeks again if it was further down
 - **Keyboard**: Space pauses and resumes, → skips ahead 30 seconds, ← skips back 10
 
-Favorites, the chosen live quality, the position in each episode and the last broadcast
-played are kept in the browser's local storage. The scroll position is kept per browser
+Favorites, the chosen live quality, language and mode, the position in each episode and
+the last broadcast played are kept in the browser's local storage. The scroll position is kept per browser
 tab, in session storage. Which tab is showing is in the address.
 
 ## Run
@@ -50,7 +52,8 @@ static deployment would need a proxy of its own.
 - `src/api`: the tilos.hu client and the episode type
 - `src/player`: the playback engine, the player bar, the live button and its quality menu
 - `src/favorites`: the starred shows
-- `src/features`: the two views, feed and favorites, and the show search
+- `src/features`: the two views, feed and favorites, the show search and the settings
 - `src/components`: the episode list both views share
+- `src/i18n`: every text of the interface, in Hungarian and English
 - `src/lib`: Budapest date formatting, list helpers, the local-storage store
 - `src/test`: fixtures, a fake audio element and a stand-in API for tests

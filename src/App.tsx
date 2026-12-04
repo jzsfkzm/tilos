@@ -2,6 +2,7 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import AppBar from '@mui/material/AppBar';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
 import Tab from '@mui/material/Tab';
@@ -14,6 +15,9 @@ import { DAYS_STEP, daysToReach } from './features/favorites/useFavoriteEpisodes
 import { EpisodeFeed } from './features/feed/EpisodeFeed';
 import { windowsToReach } from './features/feed/useEpisodeFeed';
 import { SearchDialog } from './features/search/SearchDialog';
+import { SettingsDrawer } from './features/settings/SettingsDrawer';
+import { useThemeColor } from './features/settings/useThemeColor';
+import { useLanguage, useMessages } from './i18n/language';
 import { findAnchor, readScrollAnchor, restoreAnchor, writeScrollAnchor } from './lib/scrollMemory';
 import { LiveButton } from './player/LiveButton';
 import { PlayerBar } from './player/PlayerBar';
@@ -97,6 +101,15 @@ export function App() {
   const loadEarlierFavorites = useCallback(() => setFavoriteDays((days) => days + DAYS_STEP), []);
 
   const [isSearchOpen, setSearchOpen] = useState(false);
+  const [isSettingsOpen, setSettingsOpen] = useState(false);
+
+  const t = useMessages();
+  const language = useLanguage();
+  // So that browsers and screen readers treat the page as being in the chosen language.
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+  useThemeColor();
 
   return (
     // The bars stay put and only the middle scrolls, so sticky headings inside it need no offset.
@@ -106,23 +119,30 @@ export function App() {
           {/* Tighter at the edges on a phone, where logo, title, live button and search
               only just fit side by side. */}
           <Toolbar sx={{ px: { xs: 1.5, sm: 3 } }}>
-            {/* Decorative: the heading beside it already names the station. The mark is
-                white line art, so it sits on a dark disc in both colour schemes. */}
-            <Avatar
-              src={LOGO_URL}
-              alt=""
-              sx={{
-                width: { xs: 36, sm: 40 },
-                height: { xs: 36, sm: 40 },
-                mr: { xs: 1, sm: 1.5 },
-                bgcolor: '#202020',
-                color: 'common.white',
-                fontSize: '1rem',
-              }}
-              slotProps={{ img: { sx: { objectFit: 'contain', p: '15%' } } }}
+            {/* The logo is the button for the settings. The image itself is decorative:
+                the heading beside it names the station and the button names what it does.
+                The mark is white line art, so it sits on a dark disc in both schemes. */}
+            <ButtonBase
+              aria-label={t.settings}
+              aria-haspopup="dialog"
+              onClick={() => setSettingsOpen(true)}
+              sx={{ borderRadius: '50%', mr: { xs: 1, sm: 1.5 } }}
             >
-              {/* Shown only if the image cannot be loaded. */}T
-            </Avatar>
+              <Avatar
+                src={LOGO_URL}
+                alt=""
+                sx={{
+                  width: { xs: 36, sm: 40 },
+                  height: { xs: 36, sm: 40 },
+                  bgcolor: '#202020',
+                  color: 'common.white',
+                  fontSize: '1rem',
+                }}
+                slotProps={{ img: { sx: { objectFit: 'contain', p: '15%' } } }}
+              >
+                {/* Shown only if the image cannot be loaded. */}T
+              </Avatar>
+            </ButtonBase>
             <Typography
               variant="h6"
               component="h1"
@@ -134,24 +154,24 @@ export function App() {
             <LiveButton />
             <IconButton
               edge="end"
-              aria-label="Keresés"
+              aria-label={t.search}
               onClick={() => setSearchOpen(true)}
               sx={{ ml: { xs: 0, sm: 1 } }}
             >
               <SearchRoundedIcon />
             </IconButton>
           </Toolbar>
-          <Tabs value={view} variant="fullWidth" aria-label="Nézet">
+          <Tabs value={view} variant="fullWidth" aria-label={t.views}>
             <Tab
               value="feed"
-              label="Adások"
+              label={t.feedTab}
               component="a"
               href={VIEW_PATH.feed}
               onClick={follow('feed')}
             />
             <Tab
               value="favorites"
-              label="Kedvencek"
+              label={t.favoritesTab}
               component="a"
               href={VIEW_PATH.favorites}
               onClick={follow('favorites')}
@@ -175,6 +195,7 @@ export function App() {
       </Box>
       <PlayerBar />
       <SearchDialog open={isSearchOpen} onClose={() => setSearchOpen(false)} />
+      <SettingsDrawer open={isSettingsOpen} onClose={() => setSettingsOpen(false)} />
     </Box>
   );
 }

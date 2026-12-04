@@ -1,0 +1,205 @@
+export type Language = 'hu' | 'en';
+
+export const LANGUAGES: readonly Language[] = ['hu', 'en'];
+
+/** What each language calls itself. Shown as is in the language picker, whatever the language. */
+export const LANGUAGE_NAMES: Record<Language, string> = { hu: 'Magyar', en: 'English' };
+
+/**
+ * Every piece of text the interface shows or reads out. The station's own words (show
+ * names, episode titles, descriptions) come from tilos.hu and are not translated.
+ */
+export interface Messages {
+  // Top bar
+  settings: string;
+  search: string;
+  views: string;
+  feedTab: string;
+  favoritesTab: string;
+
+  // Live stream
+  live: string;
+  /** The small badge on what is on air. */
+  liveBadge: string;
+  liveStream: string;
+  liveQuality: string;
+
+  // Player
+  player: string;
+  play: string;
+  pause: string;
+  /** The name of the Space key, for a tooltip. */
+  spaceKey: string;
+  skipBack: (seconds: number) => string;
+  skipForward: (seconds: number) => string;
+  position: string;
+  episodeUnavailable: string;
+  liveUnavailable: string;
+  clickToContinue: string;
+
+  // Episode rows
+  listenLive: string;
+  recordingNotYet: string;
+  resumeAt: (clock: string) => string;
+  music: string;
+  speech: string;
+  favoriteShow: (name: string) => string;
+
+  // Lists
+  loading: string;
+  retry: string;
+  loadEarlier: string;
+  episodesLoadFailed: string;
+  today: string;
+  yesterday: string;
+
+  // Favorites
+  noFavorites: string;
+  favoriteShows: string;
+  removeFavorite: (name: string) => string;
+  noRecentEpisodes: (days: number) => string;
+
+  // Search
+  searchShows: string;
+  searchPlaceholder: string;
+  searchField: string;
+  close: string;
+  showsLoadFailed: string;
+  typeShowName: string;
+  noHits: string;
+  hits: string;
+  oldShow: string;
+  legendaryShow: string;
+  plannedShow: string;
+
+  // Settings
+  language: string;
+  mode: string;
+  modeLight: string;
+  modeDark: string;
+  modeSystem: string;
+}
+
+const hu: Messages = {
+  settings: 'Beállítások',
+  search: 'Keresés',
+  views: 'Nézet',
+  feedTab: 'Adások',
+  favoritesTab: 'Kedvencek',
+
+  live: 'Élő',
+  liveBadge: 'ÉLŐ',
+  liveStream: 'Élő adás',
+  liveQuality: 'Élő adás hangminősége',
+
+  player: 'Lejátszó',
+  play: 'Lejátszás',
+  pause: 'Szünet',
+  spaceKey: 'szóköz',
+  skipBack: (seconds) => `Vissza ${seconds} másodpercet`,
+  skipForward: (seconds) => `Előre ${seconds} másodpercet`,
+  position: 'Pozíció',
+  episodeUnavailable: 'Ez az adás nem érhető el az archívumban.',
+  liveUnavailable: 'Az élő adás most nem érhető el.',
+  clickToContinue: 'Kattints bárhová a folytatáshoz',
+
+  listenLive: 'Élő adás hallgatása',
+  recordingNotYet: 'a felvétel még nem érhető el',
+  resumeAt: (clock) => `folytatás: ${clock}`,
+  music: 'zene',
+  speech: 'szöveg',
+  favoriteShow: (name) => `Kedvenc műsor: ${name}`,
+
+  loading: 'Betöltés',
+  retry: 'Újra',
+  loadEarlier: 'Korábbiak betöltése',
+  episodesLoadFailed: 'Nem sikerült betölteni az adásokat.',
+  today: 'Ma',
+  yesterday: 'Tegnap',
+
+  noFavorites: 'Még nincs kedvenc műsorod. Az Adások listában a csillaggal jelölheted meg őket.',
+  favoriteShows: 'Kedvenc műsorok',
+  removeFavorite: (name) => `Eltávolítás a kedvencek közül: ${name}`,
+  noRecentEpisodes: (days) => `A kedvenc műsoraidnak nem volt adása az elmúlt ${days} napban.`,
+
+  searchShows: 'Műsorok keresése',
+  searchPlaceholder: 'Keresés',
+  searchField: 'Keresés a műsorok között',
+  close: 'Bezárás',
+  showsLoadFailed: 'Nem sikerült betölteni a műsorokat.',
+  typeShowName: 'Írd be egy műsor nevét.',
+  noHits: 'Nincs találat.',
+  hits: 'Találatok',
+  oldShow: 'régi műsor',
+  legendaryShow: 'legendás műsor',
+  plannedShow: 'tervezett műsor',
+
+  language: 'Nyelv',
+  mode: 'Megjelenés',
+  modeLight: 'Nappali',
+  modeDark: 'Éjszakai',
+  modeSystem: 'Rendszer szerinti',
+};
+
+const en: Messages = {
+  settings: 'Settings',
+  search: 'Search',
+  views: 'View',
+  feedTab: 'Broadcasts',
+  favoritesTab: 'Favorites',
+
+  live: 'Live',
+  liveBadge: 'LIVE',
+  liveStream: 'Live stream',
+  liveQuality: 'Live stream quality',
+
+  player: 'Player',
+  play: 'Play',
+  pause: 'Pause',
+  spaceKey: 'Space',
+  skipBack: (seconds) => `Back ${seconds} seconds`,
+  skipForward: (seconds) => `Forward ${seconds} seconds`,
+  position: 'Position',
+  episodeUnavailable: 'This broadcast is not available in the archive.',
+  liveUnavailable: 'The live stream is not available right now.',
+  clickToContinue: 'Click anywhere to continue',
+
+  listenLive: 'Listen live',
+  recordingNotYet: 'the recording is not available yet',
+  resumeAt: (clock) => `resume at ${clock}`,
+  music: 'music',
+  speech: 'talk',
+  favoriteShow: (name) => `Favorite show: ${name}`,
+
+  loading: 'Loading',
+  retry: 'Retry',
+  loadEarlier: 'Load earlier',
+  episodesLoadFailed: 'The broadcasts could not be loaded.',
+  today: 'Today',
+  yesterday: 'Yesterday',
+
+  noFavorites: 'You have no favorite shows yet. Mark them with the star in the Broadcasts list.',
+  favoriteShows: 'Favorite shows',
+  removeFavorite: (name) => `Remove from favorites: ${name}`,
+  noRecentEpisodes: (days) => `Your favorite shows have not aired in the last ${days} days.`,
+
+  searchShows: 'Search shows',
+  searchPlaceholder: 'Search',
+  searchField: 'Search among the shows',
+  close: 'Close',
+  showsLoadFailed: 'The shows could not be loaded.',
+  typeShowName: "Type a show's name.",
+  noHits: 'No results.',
+  hits: 'Results',
+  oldShow: 'old show',
+  legendaryShow: 'legendary show',
+  plannedShow: 'planned show',
+
+  language: 'Language',
+  mode: 'Mode',
+  modeLight: 'Day',
+  modeDark: 'Night',
+  modeSystem: 'System default',
+};
+
+export const MESSAGES: Record<Language, Messages> = { hu, en };

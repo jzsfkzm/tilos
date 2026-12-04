@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useState } from 'react';
 import type { Episode } from '../api/types';
 import { useOnAirEpisode } from '../features/feed/useEpisodeFeed';
+import { useLanguage, useMessages } from '../i18n/language';
 import { formatClock, formatShortDateTime } from '../lib/dates';
 import { useNow } from '../lib/useNow';
 import { liveStreamById, useLiveStreamId } from './liveStreams';
@@ -25,6 +26,8 @@ const tabularNumbers = { fontVariantNumeric: 'tabular-nums' };
 
 /** What is playing and its controls, fixed under the lists. Not rendered until something is played. */
 export function PlayerBar() {
+  const t = useMessages();
+  const language = useLanguage();
   const player = usePlayer();
   const { track, status } = usePlayerState();
   const { title, subtitle, onAir } = useDescription(track);
@@ -32,7 +35,7 @@ export function PlayerBar() {
 
   // The browser tab says what is on, too. This runs with nothing loaded as well, which
   // is what puts the plain station name back.
-  const tabTitle = pageTitle({ track, status }, onAir);
+  const tabTitle = pageTitle({ track, status }, onAir, language);
   useEffect(() => {
     document.title = tabTitle;
   }, [tabTitle]);
@@ -45,7 +48,7 @@ export function PlayerBar() {
   return (
     <Paper
       component="footer"
-      aria-label="Lejátszó"
+      aria-label={t.player}
       square
       elevation={8}
       sx={{
@@ -61,9 +64,9 @@ export function PlayerBar() {
           <IconButton
             size="large"
             color="primary"
-            aria-label={isActive ? 'Szünet' : 'Lejátszás'}
+            aria-label={isActive ? t.pause : t.play}
             aria-keyshortcuts="Space"
-            title={`${isActive ? 'Szünet' : 'Lejátszás'} (szóköz)`}
+            title={`${isActive ? t.pause : t.play} (${t.spaceKey})`}
             onClick={player.toggle}
           >
             {status === 'loading' ? (
@@ -80,14 +83,12 @@ export function PlayerBar() {
             </Typography>
             {status === 'error' ? (
               <Typography variant="caption" color="error" role="alert" sx={{ display: 'block' }}>
-                {isEpisode
-                  ? 'Ez az adás nem érhető el az archívumban.'
-                  : 'Az élő adás most nem érhető el.'}
+                {isEpisode ? t.episodeUnavailable : t.liveUnavailable}
               </Typography>
             ) : status === 'blocked' ? (
               // The browser would not start sound on a page nobody has clicked yet.
               <Typography variant="caption" color="primary" role="status" sx={{ display: 'block' }}>
-                Kattints bárhová a folytatáshoz
+                {t.clickToContinue}
               </Typography>
             ) : (
               <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
@@ -98,24 +99,24 @@ export function PlayerBar() {
           {isEpisode ? (
             <>
               <IconButton
-                aria-label={`Vissza ${SKIP_BACK_SECONDS} másodpercet`}
+                aria-label={t.skipBack(SKIP_BACK_SECONDS)}
                 aria-keyshortcuts="ArrowLeft"
-                title={`Vissza ${SKIP_BACK_SECONDS} másodpercet (←)`}
+                title={`${t.skipBack(SKIP_BACK_SECONDS)} (←)`}
                 onClick={() => player.skip(-SKIP_BACK_SECONDS)}
               >
                 <Replay10RoundedIcon />
               </IconButton>
               <IconButton
-                aria-label={`Előre ${SKIP_FORWARD_SECONDS} másodpercet`}
+                aria-label={t.skipForward(SKIP_FORWARD_SECONDS)}
                 aria-keyshortcuts="ArrowRight"
-                title={`Előre ${SKIP_FORWARD_SECONDS} másodpercet (→)`}
+                title={`${t.skipForward(SKIP_FORWARD_SECONDS)} (→)`}
                 onClick={() => player.skip(SKIP_FORWARD_SECONDS)}
               >
                 <Forward30RoundedIcon />
               </IconButton>
             </>
           ) : (
-            <Chip label="ÉLŐ" size="small" color="error" sx={{ mr: 1 }} />
+            <Chip label={t.liveBadge} size="small" color="error" sx={{ mr: 1 }} />
           )}
         </Box>
         {isEpisode && <SeekBar />}
@@ -133,6 +134,8 @@ interface Description {
 
 /** The two lines of text describing the track. For live, the title is the show on air. */
 function useDescription(track: Track | null): Description {
+  const t = useMessages();
+  const language = useLanguage();
   const onAir = useOnAirEpisode(useNow());
   const liveStream = liveStreamById(useLiveStreamId());
 
@@ -140,19 +143,20 @@ function useDescription(track: Track | null): Description {
     const { show, title, plannedFrom } = track.episode;
     return {
       title: show.name,
-      subtitle: [formatShortDateTime(plannedFrom), title].filter(Boolean).join(' · '),
+      subtitle: [formatShortDateTime(plannedFrom, language), title].filter(Boolean).join(' · '),
       onAir,
     };
   }
   return {
     title: onAir?.show.name ?? 'Tilos Rádió',
-    subtitle: `Élő adás · ${liveStream.shortLabel}`,
+    subtitle: `${t.liveStream} · ${liveStream.shortLabel}`,
     onAir,
   };
 }
 
 /** Position slider for a recording. It seeks once on release, not on every step of a drag. */
 function SeekBar() {
+  const t = useMessages();
   const player = usePlayer();
   const { currentTime, duration } = usePlayerProgress();
   const [dragTime, setDragTime] = useState<number | null>(null);
@@ -165,7 +169,7 @@ function SeekBar() {
       </Typography>
       <Slider
         size="small"
-        aria-label="Pozíció"
+        aria-label={t.position}
         min={0}
         max={duration ?? 0}
         value={Math.min(shownTime, duration ?? 0)}

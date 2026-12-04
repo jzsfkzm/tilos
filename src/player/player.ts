@@ -1,4 +1,5 @@
 import type { Episode } from '../api/types';
+import { currentMessages } from '../i18n/language';
 import type { PersistentStore } from '../lib/persistentStore';
 import type { LastPlayed } from './lastPlayed';
 import { liveStreamById, type LiveStreamId } from './liveStreams';
@@ -387,7 +388,7 @@ export class Player {
     if (!('mediaSession' in navigator)) return;
     navigator.mediaSession.metadata =
       track.kind === 'live'
-        ? new MediaMetadata({ title: 'Élő adás', artist: 'Tilos Rádió' })
+        ? new MediaMetadata({ title: currentMessages().liveStream, artist: 'Tilos Rádió' })
         : new MediaMetadata({
             title: track.episode.title ?? track.episode.show.name,
             artist: track.episode.show.name,

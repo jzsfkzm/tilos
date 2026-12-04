@@ -1,5 +1,6 @@
 import { newestFirst } from '../api/client';
 import type { Episode } from '../api/types';
+import type { Language } from '../i18n/messages';
 import { dayKey, formatDay } from './dates';
 
 export interface DayGroup {
@@ -21,13 +22,16 @@ export function mergeStarted(lists: Episode[][], now: number): Episode[] {
 }
 
 /** Splits a newest-first list into one group per Budapest calendar day. */
-export function groupByDay(episodes: Episode[], now: number): DayGroup[] {
+export function groupByDay(episodes: Episode[], now: number, language: Language): DayGroup[] {
   const groups: DayGroup[] = [];
   for (const episode of episodes) {
     const key = dayKey(episode.plannedFrom);
     const last = groups.at(-1);
     if (last?.key === key) last.episodes.push(episode);
-    else groups.push({ key, label: formatDay(episode.plannedFrom, now), episodes: [episode] });
+    else {
+      const label = formatDay(episode.plannedFrom, now, language);
+      groups.push({ key, label, episodes: [episode] });
+    }
   }
   return groups;
 }

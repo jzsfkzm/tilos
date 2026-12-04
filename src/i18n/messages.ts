@@ -83,6 +83,13 @@ export interface Messages {
   modeLight: string;
   modeDark: string;
   modeSystem: string;
+  portableSettings: string;
+  portableHint: string;
+  copySettings: string;
+  settingsCopied: string;
+  importSettings: string;
+  settingsImported: string;
+  invalidSettings: string;
 }
 
 const hu: Messages = {
@@ -149,6 +156,13 @@ const hu: Messages = {
   modeLight: 'Nappali',
   modeDark: 'Éjszakai',
   modeSystem: 'Automata',
+  portableSettings: 'Hordozható beállítások',
+  portableHint: 'Másold ki, vagy illeszd be egy másik böngészőből.',
+  copySettings: 'Másolás',
+  settingsCopied: 'Másolva',
+  importSettings: 'Betöltés',
+  settingsImported: 'Beállítások betöltve.',
+  invalidSettings: 'Érvénytelen beállítások.',
 };
 
 const en: Messages = {
@@ -215,6 +229,13 @@ const en: Messages = {
   modeLight: 'Day',
   modeDark: 'Night',
   modeSystem: 'Automatic',
+  portableSettings: 'Portable settings',
+  portableHint: 'Copy this text, or paste it from another browser.',
+  copySettings: 'Copy',
+  settingsCopied: 'Copied',
+  importSettings: 'Import',
+  settingsImported: 'Settings imported.',
+  invalidSettings: 'Invalid settings.',
 };
 
 export const MESSAGES: Record<Language, Messages> = { hu, en };

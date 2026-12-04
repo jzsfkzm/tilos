@@ -48,7 +48,7 @@ export type LiveStream = LiveStreamSpec & { id: LiveStreamId };
 /** What live plays at until the listener picks another quality. */
 export const DEFAULT_LIVE_STREAM_ID: LiveStreamId = 'mp3-128';
 
-function isLiveStreamId(value: unknown): value is LiveStreamId {
+export function isLiveStreamId(value: unknown): value is LiveStreamId {
   return LIVE_STREAMS.some((stream) => stream.id === value);
 }
 

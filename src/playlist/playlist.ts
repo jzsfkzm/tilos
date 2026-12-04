@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Episode } from '../api/types';
 import { createPersistentStore } from '../lib/persistentStore';
 
-function isEpisode(value: unknown): value is Episode {
+export function isEpisode(value: unknown): value is Episode {
   if (!value || typeof value !== 'object') return false;
   const e = value as Episode;
   return (

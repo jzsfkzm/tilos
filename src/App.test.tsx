@@ -1,3 +1,5 @@
+import { exportSettings } from './features/settings/portableSettings';
+import { favoritesStore } from './favorites/favorites';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { page } from './lib/page';
 import { budapest, makeCatalogueShow, makeEpisode, makeShow, NOW } from './test/fixtures';
@@ -1627,4 +1629,22 @@ test('moves playlist rows aside during a drag', async () => {
   } finally {
     document.elementFromPoint = original;
   }
+});
+
+test('imports portable settings from the drawer and rejects invalid text without changing them', async () => {
+  mockApi([]);
+  favoritesStore.set([{ id: '1', alias: 'show', name: 'Kedvenc műsor' }]);
+  const saved = exportSettings('dark');
+  favoritesStore.set([]);
+  const { user } = renderApp();
+  await user.click(screen.getByRole('button', { name: 'Beállítások' }));
+  const field = screen.getByRole('textbox', { name: 'Hordozható beállítások' });
+  fireEvent.change(field, { target: { value: 'bad input' } });
+  await user.click(screen.getByRole('button', { name: 'Betöltés' }));
+  expect(screen.getByText('Érvénytelen beállítások.')).toBeInTheDocument();
+  expect(favoritesStore.get()).toEqual([]);
+  fireEvent.change(field, { target: { value: saved } });
+  await user.click(screen.getByRole('button', { name: 'Betöltés' }));
+  expect(favoritesStore.get()[0].name).toBe('Kedvenc műsor');
+  expect(screen.getByRole('button', { name: /Éjszakai/ })).toHaveAttribute('aria-pressed', 'true');
 });

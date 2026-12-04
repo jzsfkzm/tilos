@@ -8,7 +8,7 @@ export interface FavoriteShow {
   name: string;
 }
 
-function isFavoriteShow(value: unknown): value is FavoriteShow {
+export function isFavoriteShow(value: unknown): value is FavoriteShow {
   if (typeof value !== 'object' || value === null) return false;
   const { id, alias, name } = value as Record<string, unknown>;
   return typeof id === 'string' && typeof alias === 'string' && typeof name === 'string';

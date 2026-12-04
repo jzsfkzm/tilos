@@ -16,7 +16,7 @@ export const MAX_REMEMBERED = 200;
 
 const NONE: Positions = {};
 
-function isSavedPosition(value: unknown): value is SavedPosition {
+export function isSavedPosition(value: unknown): value is SavedPosition {
   if (typeof value !== 'object' || value === null) return false;
   const { seconds, savedAt } = value as Record<string, unknown>;
   return typeof seconds === 'number' && typeof savedAt === 'number';

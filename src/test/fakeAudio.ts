@@ -27,16 +27,34 @@ export interface FakeAudio {
 export function createFakeAudio(): FakeAudio {
   const element = document.createElement('audio');
   let paused = true;
+  let ended = false;
   let currentTime = 0;
   let duration = NaN;
 
+  const unload = () => {
+    paused = true;
+    ended = false;
+    currentTime = 0;
+    duration = NaN;
+  };
+
   Object.defineProperties(element, {
     paused: { get: () => paused },
+    ended: { get: () => ended },
     duration: { get: () => duration },
     currentTime: {
       get: () => currentTime,
       set: (seconds: number) => {
         currentTime = seconds;
+        ended = false;
+      },
+    },
+    // As in a browser, a new source starts from nothing: stopped, at zero, length unknown.
+    src: {
+      get: () => element.getAttribute('src') ?? '',
+      set: (url: string) => {
+        element.setAttribute('src', url);
+        unload();
       },
     },
   });
@@ -44,6 +62,10 @@ export function createFakeAudio(): FakeAudio {
   const emit = (type: string) => element.dispatchEvent(new Event(type));
 
   const play = jest.fn(() => {
+    if (ended) {
+      ended = false;
+      currentTime = 0;
+    }
     paused = false;
     emit('play');
     return Promise.resolve();
@@ -53,11 +75,7 @@ export function createFakeAudio(): FakeAudio {
     paused = true;
     emit('pause');
   });
-  const load = jest.fn(() => {
-    paused = true;
-    currentTime = 0;
-    duration = NaN;
-  });
+  const load = jest.fn(unload);
   Object.assign(element, { play, pause, load });
 
   return {
@@ -75,7 +93,11 @@ export function createFakeAudio(): FakeAudio {
       duration = seconds;
       emit('durationchange');
     },
-    finish: () => emit('ended'),
+    finish: () => {
+      ended = true;
+      if (Number.isFinite(duration)) currentTime = duration;
+      emit('ended');
+    },
     fail: () => emit('error'),
   };
 }

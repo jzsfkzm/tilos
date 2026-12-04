@@ -1,6 +1,7 @@
 import type { Episode } from '../api/types';
 import type { PersistentStore } from '../lib/persistentStore';
 import { liveStreamById, type LiveStreamId } from './liveStreams';
+import { withoutPosition, withPosition, type Positions } from './positions';
 
 export type Track = { kind: 'live' } | { kind: 'episode'; episode: Episode; url: string };
 
@@ -21,6 +22,12 @@ export interface PlayerProgress {
 export const SKIP_BACK_SECONDS = 10;
 export const SKIP_FORWARD_SECONDS = 30;
 
+/** During playback the position is saved this often; on pause or a change of track, at once. */
+const SAVE_EVERY_SECONDS = 5;
+
+/** An episode left this early is not worth resuming, so it starts from the top next time. */
+const MIN_RESUME_SECONDS = 5;
+
 const LIVE: Track = { kind: 'live' };
 
 /**
@@ -30,18 +37,31 @@ const LIVE: Track = { kind: 'live' };
  *
  * State and progress are separate subscriptions because progress changes several times a
  * second and only the seek bar cares.
+ *
+ * It remembers how far the listener got in each episode, so going back to one, in this
+ * visit or a later one, carries on from there.
  */
 export class Player {
   private readonly audio: HTMLAudioElement;
   private readonly liveStream: PersistentStore<LiveStreamId>;
+  private readonly positions: PersistentStore<Positions>;
   private state: PlayerState = { track: null, status: 'idle' };
   private progress: PlayerProgress = { currentTime: 0, duration: null };
   private readonly stateListeners = new Set<() => void>();
   private readonly progressListeners = new Set<() => void>();
+  /** The playback second at which the current episode's position was last saved. */
+  private lastSavedSecond = 0;
+  /** Where the recording being loaded should start, until the element is known to be there. */
+  private pendingStart: number | null = null;
 
-  constructor(audio: HTMLAudioElement, liveStream: PersistentStore<LiveStreamId>) {
+  constructor(
+    audio: HTMLAudioElement,
+    liveStream: PersistentStore<LiveStreamId>,
+    positions: PersistentStore<Positions>,
+  ) {
     this.audio = audio;
     this.liveStream = liveStream;
+    this.positions = positions;
 
     audio.addEventListener('play', this.onPlay);
     audio.addEventListener('playing', this.onPlaying);
@@ -51,6 +71,7 @@ export class Player {
     audio.addEventListener('error', this.onError);
     audio.addEventListener('timeupdate', this.onTimeUpdate);
     audio.addEventListener('durationchange', this.onDurationChange);
+    audio.addEventListener('loadedmetadata', this.onLoadedMetadata);
 
     liveStream.subscribe(this.onLiveStreamChange);
     this.registerMediaKeys();
@@ -70,7 +91,10 @@ export class Player {
     return () => this.progressListeners.delete(listener);
   };
 
-  /** Starts the episode, or resumes it if it is the current one. Does nothing without a recording. */
+  /**
+   * Starts the episode where the listener last left it, or resumes it if it is the current
+   * one. Does nothing without a recording.
+   */
   readonly playEpisode = (episode: Episode): void => {
     if (!episode.audioUrl) return;
     const { track } = this.state;
@@ -78,7 +102,8 @@ export class Player {
       if (!this.isActive()) this.resume();
       return;
     }
-    this.load({ kind: 'episode', episode, url: episode.audioUrl });
+    const startAt = this.positions.get()[episode.key]?.seconds ?? 0;
+    this.load({ kind: 'episode', episode, url: episode.audioUrl }, startAt);
   };
 
   /** Starts the live stream at the listener's chosen quality, unless it is already going. */
@@ -113,9 +138,14 @@ export class Player {
   }
 
   private load(track: Track, startAt = 0): void {
+    // Before the element moves on, note where the outgoing episode got to.
+    this.rememberPosition();
+    this.lastSavedSecond = startAt;
+    this.pendingStart = startAt > 0 ? startAt : null;
     this.setProgress({ currentTime: startAt, duration: null });
     this.setState({ track, status: 'loading' });
     this.audio.src = track.kind === 'live' ? liveStreamById(this.liveStream.get()).url : track.url;
+    // Set before anything has loaded, this is where playback will begin.
     if (startAt > 0) this.audio.currentTime = startAt;
     this.describeToMediaSession(track);
     this.startPlayback();
@@ -133,6 +163,7 @@ export class Player {
   }
 
   private pause(): void {
+    this.rememberPosition();
     this.audio.pause();
     if (this.state.track?.kind === 'live') {
       // Drop the connection. A paused live stream would only hold a slot on the server
@@ -172,7 +203,10 @@ export class Player {
   };
 
   private readonly onEnded = (): void => {
-    if (this.state.track) this.setStatus('paused');
+    if (!this.state.track) return;
+    this.setStatus('paused');
+    // Heard to the end: there is nothing left to resume.
+    this.rememberPosition();
   };
 
   private readonly onError = (): void => {
@@ -181,7 +215,43 @@ export class Player {
   };
 
   private readonly onTimeUpdate = (): void => {
-    this.setProgress({ ...this.progress, currentTime: this.audio.currentTime });
+    const { currentTime } = this.audio;
+    this.setProgress({ ...this.progress, currentTime });
+    // Covers steady playback and seeks alike: either way the position has moved on.
+    if (Math.abs(currentTime - this.lastSavedSecond) >= SAVE_EVERY_SECONDS) {
+      this.rememberPosition();
+    }
+  };
+
+  private readonly onLoadedMetadata = (): void => {
+    const start = this.pendingStart;
+    this.pendingStart = null;
+    // Browsers keep a position set before loading, but should one drop it, it can be set
+    // again now that the recording can be seeked.
+    if (start !== null && Math.abs(this.audio.currentTime - start) > 1) {
+      this.audio.currentTime = start;
+    }
+  };
+
+  /**
+   * Saves where the current episode is, or forgets it if there is nothing to come back to:
+   * it has barely started, or it has played to the end. The player does this by itself as
+   * it plays; it is public for the one moment it cannot see, the page closing.
+   */
+  readonly rememberPosition = (): void => {
+    const { track, status } = this.state;
+    // While loading or failed, the element's position is not where the listener is.
+    if (track?.kind !== 'episode' || (status !== 'playing' && status !== 'paused')) return;
+
+    const seconds = this.audio.currentTime;
+    const saved = this.positions.get();
+    const { key } = track.episode;
+    const next =
+      seconds >= MIN_RESUME_SECONDS && !this.audio.ended
+        ? withPosition(saved, key, seconds, Date.now())
+        : withoutPosition(saved, key);
+    if (next !== saved) this.positions.set(next);
+    this.lastSavedSecond = seconds;
   };
 
   private readonly onDurationChange = (): void => {

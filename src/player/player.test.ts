@@ -2,6 +2,7 @@ import { createFakeAudio } from '../test/fakeAudio';
 import { budapest, makeEpisode } from '../test/fixtures';
 import { liveStreamStore } from './liveStreams';
 import { Player } from './player';
+import { positionsStore } from './positions';
 
 const LIVE_256 = 'https://stream.tilos.hu/tilos';
 const LIVE_128 = 'https://stream.tilos.hu/tilos_128.mp3';
@@ -11,7 +12,7 @@ const optimal = makeEpisode({ show: 'Optimal', from: budapest(4, 0), to: budapes
 
 function setup() {
   const audio = createFakeAudio();
-  const player = new Player(audio.element, liveStreamStore);
+  const player = new Player(audio.element, liveStreamStore, positionsStore);
   return { audio, player };
 }
 
@@ -352,4 +353,173 @@ test('state subscribers hear each change until they unsubscribe', () => {
   unsubscribe();
   player.toggle();
   expect(listener).toHaveBeenCalledTimes(2);
+});
+
+describe('remembering where each episode was left', () => {
+  type Context = ReturnType<typeof setup>;
+
+  const savedSeconds = (episode: typeof manaMana) => positionsStore.get()[episode.key]?.seconds;
+
+  /** Starts the episode and lets it play up to a position. */
+  function playTo({ audio, player }: Context, episode: typeof manaMana, seconds: number) {
+    player.playEpisode(episode);
+    audio.startPlaying();
+    audio.advanceTo(seconds);
+  }
+
+  test('jumping between episodes carries on in each where it was left', () => {
+    const context = setup();
+    const { audio, player } = context;
+    playTo(context, manaMana, 120.7);
+    playTo(context, optimal, 40);
+
+    player.playEpisode(manaMana);
+
+    expect(audio.element.src).toBe(manaMana.audioUrl);
+    expect(audio.element.currentTime).toBe(120);
+    expect(player.getProgress().currentTime).toBe(120);
+
+    player.playEpisode(optimal);
+
+    expect(audio.element.currentTime).toBe(40);
+  });
+
+  test('a later visit carries on from what was saved', () => {
+    const firstVisit = setup();
+    playTo(firstVisit, manaMana, 300);
+    firstVisit.player.toggle();
+
+    const laterVisit = setup();
+    laterVisit.player.playEpisode(manaMana);
+
+    expect(laterVisit.audio.element.currentTime).toBe(300);
+    expect(laterVisit.player.getProgress().currentTime).toBe(300);
+  });
+
+  test('saves every few seconds while playing', () => {
+    const { audio, player } = setup();
+    player.playEpisode(manaMana);
+    audio.startPlaying();
+
+    audio.advanceTo(6);
+    expect(savedSeconds(manaMana)).toBe(6);
+
+    audio.advanceTo(9);
+    expect(savedSeconds(manaMana)).toBe(6);
+
+    audio.advanceTo(11.9);
+    expect(savedSeconds(manaMana)).toBe(11);
+  });
+
+  test('saves the exact position on pause', () => {
+    const context = setup();
+    playTo(context, manaMana, 60);
+    context.audio.advanceTo(63);
+    expect(savedSeconds(manaMana)).toBe(60);
+
+    context.player.toggle();
+
+    expect(savedSeconds(manaMana)).toBe(63);
+  });
+
+  test('saves the exact position when asked to as the page closes', () => {
+    const context = setup();
+    playTo(context, manaMana, 60);
+    context.audio.advanceTo(63);
+
+    context.player.rememberPosition();
+
+    expect(savedSeconds(manaMana)).toBe(63);
+  });
+
+  test('saves the new position after a seek', () => {
+    const context = setup();
+    playTo(context, manaMana, 60);
+    context.audio.reportDuration(5400);
+
+    context.player.seek(3000);
+    context.audio.advanceTo(3000);
+
+    expect(savedSeconds(manaMana)).toBe(3000);
+  });
+
+  test('an episode heard to the end starts over next time', () => {
+    const context = setup();
+    const { audio, player } = context;
+    playTo(context, manaMana, 5390);
+    audio.reportDuration(5400);
+
+    audio.finish();
+    expect(savedSeconds(manaMana)).toBeUndefined();
+
+    playTo(context, optimal, 40);
+    expect(savedSeconds(manaMana)).toBeUndefined();
+
+    player.playEpisode(manaMana);
+    expect(audio.element.currentTime).toBe(0);
+  });
+
+  test('an episode left in its first seconds starts over next time', () => {
+    const context = setup();
+    playTo(context, manaMana, 3);
+
+    playTo(context, optimal, 40);
+
+    expect(savedSeconds(manaMana)).toBeUndefined();
+  });
+
+  test('going back to the very start forgets the saved position', () => {
+    const context = setup();
+    playTo(context, manaMana, 120);
+
+    context.player.seek(0);
+    context.audio.advanceTo(0);
+
+    expect(savedSeconds(manaMana)).toBeUndefined();
+  });
+
+  test('keeps the saved position while the recording is still loading', () => {
+    positionsStore.set({ [manaMana.key]: { seconds: 300, savedAt: 1 } });
+    const { audio, player } = setup();
+
+    player.playEpisode(manaMana);
+    // A loading element can report zero before it has moved to the start position.
+    audio.element.currentTime = 0;
+    audio.element.dispatchEvent(new Event('timeupdate'));
+
+    expect(savedSeconds(manaMana)).toBe(300);
+  });
+
+  test('sets the start position again if the browser dropped it while loading', () => {
+    positionsStore.set({ [manaMana.key]: { seconds: 300, savedAt: 1 } });
+    const { audio, player } = setup();
+    player.playEpisode(manaMana);
+    audio.element.currentTime = 0;
+
+    audio.element.dispatchEvent(new Event('loadedmetadata'));
+
+    expect(audio.element.currentTime).toBe(300);
+  });
+
+  test('keeps the saved position when the recording then fails to load', () => {
+    const context = setup();
+    playTo(context, manaMana, 300);
+
+    context.audio.fail();
+    context.audio.element.currentTime = 0;
+    context.player.playEpisode(optimal);
+
+    expect(savedSeconds(manaMana)).toBe(300);
+  });
+
+  test('never remembers a position in the live stream', () => {
+    const { audio, player } = setup();
+    player.playLive();
+    audio.startPlaying();
+    audio.advanceTo(100);
+
+    player.toggle();
+
+    expect(positionsStore.get()).toEqual({});
+  });
 });

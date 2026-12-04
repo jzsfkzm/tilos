@@ -6,8 +6,12 @@ import { withoutPosition, withPosition, type Positions } from './positions';
 
 export type Track = { kind: 'live' } | { kind: 'episode'; episode: Episode; url: string };
 
-/** `loading` covers both the first buffering and any later stall while playback is wanted. */
-export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
+/**
+ * `loading` covers both the first buffering and any later stall while playback is wanted.
+ * `blocked` is paused against the listener's wish: the browser refused to start sound
+ * without a click or key press, and the player is waiting for one.
+ */
+export type PlayerStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'blocked' | 'error';
 
 export interface PlayerState {
   track: Track | null;
@@ -64,6 +68,8 @@ export class Player {
   /** Where the recording being loaded should start, until the element is known to be there. */
   private pendingStart: number | null = null;
   private readonly disposal = new AbortController();
+  /** Set while blocked: the listeners for the gesture that will let playback start. */
+  private gestureWait: AbortController | null = null;
 
   constructor(audio: HTMLAudioElement, stores: PlayerStores) {
     this.audio = audio;
@@ -91,7 +97,10 @@ export class Player {
    * the page; this is for a player being discarded, which would otherwise go on reacting
    * to shared storage and writing to it.
    */
-  readonly dispose = (): void => this.disposal.abort();
+  readonly dispose = (): void => {
+    this.disposal.abort();
+    this.gestureWait?.abort();
+  };
 
   readonly getState = (): PlayerState => this.state;
 
@@ -126,8 +135,9 @@ export class Player {
    * Puts back what was loaded when the page was last open: the same episode, paused where
    * it was left, or the live stream. Nothing is fetched until it is played.
    *
-   * With `resume`, playback also starts again if the listener had it playing. A browser
-   * may refuse to start sound without a click; it then stays paused, one press from going.
+   * With `resume`, playback also starts again if the listener had it playing. Browsers
+   * usually refuse to start sound on a page nobody has clicked yet, a reloaded one
+   * included; the player is then `blocked` and starts on the first click or key press.
    */
   readonly restore = ({ resume }: { resume: boolean }): void => {
     const last = this.lastPlayed.get();
@@ -190,14 +200,31 @@ export class Player {
 
   private startPlayback(): void {
     this.audio.play().catch((error: unknown) => {
-      // The browser refused to start without a user gesture: leave it paused so the
-      // listener can press play. Load failures arrive as an error event instead, and an
-      // AbortError only means a newer load or pause took over.
+      // The browser refused to start sound without a user gesture. Load failures arrive
+      // as an error event instead, and an AbortError only means a newer load or pause
+      // took over.
       if (error instanceof DOMException && error.name === 'NotAllowedError') {
-        this.setStatus('paused');
+        this.setStatus('blocked');
       }
     });
   }
+
+  /**
+   * While blocked, any click or key press is the gesture the browser was waiting for. This
+   * listens at the window in the bubble phase, so it runs after the page's own handlers:
+   * if the click itself started or changed playback, the player is no longer blocked and
+   * the listener has already been removed.
+   */
+  private awaitGesture(): void {
+    this.gestureWait = new AbortController();
+    const { signal } = this.gestureWait;
+    window.addEventListener('click', this.onGesture, { signal });
+    window.addEventListener('keydown', this.onGesture, { signal });
+  }
+
+  private readonly onGesture = (): void => {
+    if (this.state.status === 'blocked') this.resume();
+  };
 
   private pause(): void {
     this.rememberPosition();
@@ -247,7 +274,8 @@ export class Player {
   private readonly onPause = (): void => {
     // A pause event can still be in flight from the track just replaced; the element's
     // own flag says whether it applies to what is loaded now.
-    if (this.state.track && this.audio.paused && this.state.status !== 'error') {
+    const { track, status } = this.state;
+    if (track && this.audio.paused && status !== 'error' && status !== 'blocked') {
       this.setStatus('paused');
     }
   };
@@ -323,7 +351,11 @@ export class Player {
   }
 
   private setState(state: PlayerState): void {
+    const wasBlocked = this.state.status === 'blocked';
+    const isBlocked = state.status === 'blocked';
     this.state = state;
+    if (isBlocked && !wasBlocked) this.awaitGesture();
+    if (wasBlocked && !isBlocked) this.gestureWait?.abort();
     this.stateListeners.forEach((listener) => listener());
   }
 

@@ -74,6 +74,11 @@ export function PlayerBar() {
                   ? 'Ez az adás nem érhető el az archívumban.'
                   : 'Az élő adás most nem érhető el.'}
               </Typography>
+            ) : status === 'blocked' ? (
+              // The browser would not start sound on a page nobody has clicked yet.
+              <Typography variant="caption" color="primary" role="status" sx={{ display: 'block' }}>
+                Kattints bárhová a folytatáshoz
+              </Typography>
             ) : (
               <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
                 {subtitle}

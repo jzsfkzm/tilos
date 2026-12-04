@@ -312,14 +312,14 @@ describe('when something goes wrong', () => {
     expect(player.getState().status).toBe('loading');
   });
 
-  test('stays paused when the browser refuses to start playback by itself', async () => {
+  test('is blocked when the browser refuses to start playback by itself', async () => {
     const { audio, player } = setup();
     audio.play.mockRejectedValueOnce(new DOMException('needs a user gesture', 'NotAllowedError'));
 
     player.playEpisode(manaMana);
     await Promise.resolve();
 
-    expect(player.getState().status).toBe('paused');
+    expect(player.getState().status).toBe('blocked');
   });
 
   test('a late pause event from the track just replaced is ignored', () => {
@@ -591,20 +591,98 @@ describe('picking up on the next page load', () => {
     expect(player.getProgress().currentTime).toBe(300);
   });
 
-  test('stays paused, one press from playing, when the browser will not start unasked', async () => {
-    leavePlaying(manaMana, 300);
-    const { audio, player } = setup();
-    audio.play.mockRejectedValueOnce(NOT_ALLOWED());
+  describe('when the browser will not start sound unasked after a reload', () => {
+    /** A reloaded page whose first attempt to play is refused. */
+    async function reloadBlocked() {
+      leavePlaying(manaMana, 300);
+      const context = setup();
+      context.audio.play.mockRejectedValueOnce(NOT_ALLOWED());
+      context.player.restore({ resume: true });
+      await Promise.resolve();
+      return context;
+    }
 
-    player.restore({ resume: true });
-    await Promise.resolve();
+    const clickSomewhere = () =>
+      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
-    expect(player.getState().status).toBe('paused');
+    test('is blocked, with the episode in place at its position', async () => {
+      const { audio, player } = await reloadBlocked();
 
-    player.toggle();
+      expect(player.getState()).toMatchObject({ track: { episode: manaMana }, status: 'blocked' });
+      expect(audio.element.src).toBe(manaMana.audioUrl);
+      expect(audio.element.currentTime).toBe(300);
+    });
 
-    expect(audio.play).toHaveBeenCalledTimes(2);
-    expect(audio.element.currentTime).toBe(300);
+    test('starts on the next click anywhere on the page', async () => {
+      const { audio, player } = await reloadBlocked();
+
+      clickSomewhere();
+
+      expect(audio.play).toHaveBeenCalledTimes(2);
+      expect(player.getState().status).toBe('loading');
+      expect(audio.element.currentTime).toBe(300);
+    });
+
+    test('starts on the next key press', async () => {
+      const { audio } = await reloadBlocked();
+
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+
+      expect(audio.play).toHaveBeenCalledTimes(2);
+    });
+
+    test('starts once and then stops listening', async () => {
+      const { audio } = await reloadBlocked();
+
+      clickSomewhere();
+      clickSomewhere();
+
+      expect(audio.play).toHaveBeenCalledTimes(2);
+    });
+
+    test('keeps waiting if that attempt is refused as well', async () => {
+      const { audio, player } = await reloadBlocked();
+      audio.play.mockRejectedValueOnce(NOT_ALLOWED());
+
+      clickSomewhere();
+      await Promise.resolve();
+      expect(player.getState().status).toBe('blocked');
+
+      clickSomewhere();
+      expect(audio.play).toHaveBeenCalledTimes(3);
+      expect(player.getState().status).toBe('loading');
+    });
+
+    test('pressing play starts it, and the click is not then acted on twice', async () => {
+      const { audio, player } = await reloadBlocked();
+
+      // What a click on the play button does: its own handler first, the window after.
+      player.toggle();
+      clickSomewhere();
+
+      expect(audio.play).toHaveBeenCalledTimes(2);
+      expect(player.getState().status).toBe('loading');
+    });
+
+    test('a click that plays something else leaves the blocked episode alone', async () => {
+      const { audio, player } = await reloadBlocked();
+
+      player.playEpisode(optimal);
+      clickSomewhere();
+
+      expect(audio.element.src).toBe(optimal.audioUrl);
+      expect(audio.play).toHaveBeenCalledTimes(2);
+      expect(positionsStore.get()[manaMana.key]?.seconds).toBe(300);
+    });
+
+    test('a disposed player stops waiting for the click', async () => {
+      const { audio, player } = await reloadBlocked();
+
+      player.dispose();
+      clickSomewhere();
+
+      expect(audio.play).toHaveBeenCalledTimes(1);
+    });
   });
 
   test('puts the live stream back too', () => {

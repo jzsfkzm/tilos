@@ -769,3 +769,70 @@ describe('the selected tab', () => {
     expect(tab('Adások')).toHaveAttribute('aria-selected', 'true');
   });
 });
+
+describe('a reload the browser will not let start playing', () => {
+  const HINT = 'Kattints bárhová a folytatáshoz';
+
+  /** Plays Mana Mana to 12:34, then reloads into a browser that refuses to start sound. */
+  async function reloadBlocked() {
+    mockApi(EPISODES);
+    const before = renderApp();
+    await before.user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    act(() => {
+      before.audio.startPlaying();
+      before.audio.advanceTo(754);
+    });
+    before.closePage();
+
+    const page = renderApp({ reloaded: true, autoplayBlocked: true });
+    await screen.findByText(HINT);
+    return page;
+  }
+
+  test('shows the broadcast at its position and says how to continue', async () => {
+    await reloadBlocked();
+
+    const bar = within(screen.getByRole('contentinfo', { name: 'Lejátszó' }));
+    expect(bar.getByText('Mana Mana')).toBeVisible();
+    expect(bar.getByText('12:34')).toBeVisible();
+    expect(bar.getByRole('status')).toHaveTextContent(HINT);
+    expect(bar.getByRole('button', { name: 'Lejátszás' })).toBeVisible();
+  });
+
+  test('carries on from the first click anywhere on the page', async () => {
+    const { audio, user } = await reloadBlocked();
+
+    await user.click(screen.getByRole('heading', { name: 'Tilos Rádió 90.3' }));
+
+    expect(audio.play).toHaveBeenCalledTimes(2);
+    expect(audio.element.currentTime).toBe(754);
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+
+  test('carries on when the play button is pressed, without pausing straight after', async () => {
+    const { audio, user } = await reloadBlocked();
+
+    await user.click(screen.getByRole('button', { name: 'Lejátszás' }));
+
+    expect(audio.play).toHaveBeenCalledTimes(2);
+    expect(audio.pause).not.toHaveBeenCalled();
+  });
+
+  test('carries on when Space is pressed', async () => {
+    const { audio, user } = await reloadBlocked();
+
+    await user.keyboard(' ');
+
+    expect(audio.play).toHaveBeenCalledTimes(2);
+    expect(audio.pause).not.toHaveBeenCalled();
+  });
+
+  test('a click on another broadcast plays that one instead', async () => {
+    const { audio, user } = await reloadBlocked();
+
+    await user.click(await screen.findByRole('button', { name: /^Lejátszás: Optimal/ }));
+
+    expect(audio.element.src).toBe(optimal.audioUrl);
+    expect(audio.play).toHaveBeenCalledTimes(2);
+  });
+});

@@ -31,9 +31,8 @@ export function EpisodeList({ episodes, now, ordered = false }: EpisodeListProps
   const currentKey = track?.kind === 'episode' ? track.episode.key : track ? onAirKey : undefined;
 
   const handlePlay = useCallback(
-    (episode: Episode, isOnAir: boolean, isCurrent: boolean) => {
-      if (isCurrent) player.toggle();
-      else if (isOnAir) player.playLive();
+    (episode: Episode, isOnAir: boolean) => {
+      if (isOnAir) player.playLive();
       else player.playEpisode(episode);
     },
     [player],

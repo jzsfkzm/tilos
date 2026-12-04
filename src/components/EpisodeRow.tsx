@@ -1,16 +1,11 @@
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
-import HourglassEmptyRoundedIcon from '@mui/icons-material/HourglassEmptyRounded';
-import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
-import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
 import PlaylistRemoveRoundedIcon from '@mui/icons-material/PlaylistRemoveRounded';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Chip from '@mui/material/Chip';
-import CircularProgress from '@mui/material/CircularProgress';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import { memo } from 'react';
 import type { Episode } from '../api/types';
@@ -30,7 +25,7 @@ export interface EpisodeRowProps {
   /** Seconds into the recording where the listener left it, or null if there is nothing to resume. */
   resumeAt: number | null;
   isFavorite: boolean;
-  onPlay: (episode: Episode, isOnAir: boolean, isCurrent: boolean) => void;
+  onPlay: (episode: Episode, isOnAir: boolean) => void;
   onToggleFavorite: (show: FavoriteShow) => void;
 }
 
@@ -52,9 +47,8 @@ export const EpisodeRow = memo(function EpisodeRow({
   const { show, title } = episode;
   const time = formatTimeRange(episode.plannedFrom, episode.plannedTo);
   const isPlayable = isOnAir || episode.audioUrl !== null;
-  const isActive = playback === 'loading' || playback === 'playing';
 
-  const action = isActive ? t.pause : isOnAir ? t.listenLive : t.play;
+  const action = isOnAir ? t.listenLive : t.play;
   const unavailable = isPlayable ? null : t.recordingNotYet;
   const resume = resumeAt === null ? null : formatClock(resumeAt);
   const shown = [time, title, unavailable].filter(Boolean);
@@ -72,20 +66,9 @@ export const EpisodeRow = memo(function EpisodeRow({
         selected={playback !== null}
         disabled={!isPlayable}
         aria-label={`${action}: ${show.name}, ${spoken.join(', ')}`}
-        onClick={() => onPlay(episode, isOnAir, playback !== null)}
+        onClick={() => onPlay(episode, isOnAir)}
         sx={{ minWidth: 0, flex: 1, pr: 1 }}
       >
-        <ListItemIcon sx={{ minWidth: 40 }}>
-          {playback === 'loading' ? (
-            <CircularProgress size={24} />
-          ) : playback === 'playing' ? (
-            <PauseRoundedIcon color="primary" />
-          ) : isPlayable ? (
-            <PlayArrowRoundedIcon color={playback ? 'primary' : 'inherit'} />
-          ) : (
-            <HourglassEmptyRoundedIcon />
-          )}
-        </ListItemIcon>
         <ListItemText
           sx={{ minWidth: 0 }}
           primary={show.name}

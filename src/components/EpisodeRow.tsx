@@ -74,7 +74,16 @@ export const EpisodeRow = memo(function EpisodeRow({
       data-episode-key={episode.key}
       data-planned-from={episode.plannedFrom}
       disablePadding
-      sx={{ opacity: ghost ? 0.3 : 1 }}
+      sx={(theme) => ({
+        opacity: ghost ? 0.3 : 1,
+        backgroundColor:
+          playback !== null
+            ? theme.alpha(
+                (theme.vars || theme).palette.primary.main,
+                (theme.vars || theme).palette.action.selectedOpacity,
+              )
+            : 'transparent',
+      })}
     >
       {reorder && (
         <IconButton
@@ -205,7 +214,14 @@ export const EpisodeRow = memo(function EpisodeRow({
         disabled={!isPlayable}
         aria-label={`${action}: ${show.name}, ${spoken.join(', ')}`}
         onClick={() => onPlay(episode, isOnAir)}
-        sx={{ minWidth: 0, flex: 1, pr: 1 }}
+        sx={{
+          minWidth: 0,
+          flex: 1,
+          pr: 1,
+          '&.Mui-selected': { backgroundColor: 'transparent' },
+          '&.Mui-selected:hover': { backgroundColor: 'action.hover' },
+          '@media (hover: none)': { '&.Mui-selected:hover': { backgroundColor: 'transparent' } },
+        }}
       >
         <ListItemText
           sx={{ minWidth: 0 }}

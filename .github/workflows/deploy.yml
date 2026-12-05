@@ -42,7 +42,15 @@ jobs:
           node-version: '26'
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Determine release version
+        id: version
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release-version.mjs
+      - name: Build production version
+        env:
+          TILOS_VERSION: ${{ steps.version.outputs.version }}
+        run: npm run build
       - name: Configure deployment key and host
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}

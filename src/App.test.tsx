@@ -1648,3 +1648,12 @@ test('imports portable settings from the drawer and rejects invalid text without
   expect(favoritesStore.get()[0].name).toBe('Kedvenc műsor');
   expect(screen.getByRole('button', { name: /Éjszakai/ })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('shows the build version at the bottom of the settings drawer', async () => {
+  mockApi([]);
+  const { user } = renderApp();
+  await user.click(screen.getByRole('button', { name: 'Beállítások' }));
+  expect(
+    within(screen.getByRole('dialog', { name: 'Beállítások' })).getByText('development'),
+  ).toBeVisible();
+});

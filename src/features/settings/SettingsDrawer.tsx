@@ -108,6 +108,13 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         ))}
       </ToggleButtonGroup>
       {open && <PortableSettings mode={mode ?? 'system'} setMode={setMode} />}
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ mt: 'auto', pt: 3, pb: 'env(safe-area-inset-bottom)', textAlign: 'center' }}
+      >
+        {typeof __APP_VERSION__ === 'undefined' ? 'development' : __APP_VERSION__}
+      </Typography>
     </Drawer>
   );
 }

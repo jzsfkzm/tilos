@@ -83,6 +83,17 @@ export const EpisodeRow = memo(function EpisodeRow({
                 (theme.vars || theme).palette.action.selectedOpacity,
               )
             : 'transparent',
+        '@media (hover: hover)': {
+          '&:hover': {
+            backgroundColor:
+              playback !== null
+                ? theme.alpha(
+                    (theme.vars || theme).palette.primary.main,
+                    `${(theme.vars || theme).palette.action.selectedOpacity} + ${(theme.vars || theme).palette.action.hoverOpacity}`,
+                  )
+                : (theme.vars || theme).palette.action.hover,
+          },
+        },
       })}
     >
       {reorder && (
@@ -219,8 +230,7 @@ export const EpisodeRow = memo(function EpisodeRow({
           flex: 1,
           pr: 1,
           '&.Mui-selected': { backgroundColor: 'transparent' },
-          '&.Mui-selected:hover': { backgroundColor: 'action.hover' },
-          '@media (hover: none)': { '&.Mui-selected:hover': { backgroundColor: 'transparent' } },
+          '&:hover, &.Mui-selected:hover': { backgroundColor: 'transparent' },
         }}
       >
         <ListItemText

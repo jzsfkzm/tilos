@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/** The two tabs. */
+/** The three tabs. */
 export type View = 'feed' | 'favorites' | 'playlist';
 
 /**
@@ -36,14 +36,62 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+function backgroundView(): View | null {
+  const state: unknown = window.history.state;
+  if (!state || typeof state !== 'object') return null;
+  const background = (state as Record<string, unknown>).tilosBackground;
+  return background === 'feed' || background === 'favorites' || background === 'playlist'
+    ? background
+    : null;
+}
+
+function activeView(): View {
+  const path = window.location.pathname;
+  return (showAliasAt(path) && backgroundView()) || viewAt(path);
+}
+
+export function showAliasAt(path: string): string | null {
+  const match = /^\/show\/([^/]+)\/?$/.exec(path);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function navigateToShow(alias: string): void {
+  if (showAliasAt(window.location.pathname) === alias) return;
+  const background = activeView();
+  window.history.pushState(
+    { tilosBackground: background },
+    '',
+    `/show/${encodeURIComponent(alias)}`,
+  );
+  listeners.forEach((listener) => listener());
+}
+
+export function closeShow(): void {
+  if (!showAliasAt(window.location.pathname)) return;
+  if (backgroundView()) window.history.back();
+  else {
+    window.history.replaceState(null, '', VIEW_PATH.feed);
+    listeners.forEach((listener) => listener());
+  }
+}
+
+export function useShowAlias(): string | null {
+  return useSyncExternalStore(subscribe, () => showAliasAt(window.location.pathname));
+}
+
 /** Goes to a tab's address without loading the page again. */
 export function navigateTo(view: View): void {
-  if (viewAt(window.location.pathname) === view) return;
+  if (!showAliasAt(window.location.pathname) && activeView() === view) return;
   window.history.pushState(null, '', VIEW_PATH[view]);
   listeners.forEach((listener) => listener());
 }
 
 /** The tab the current address shows. Re-renders when the address changes. */
 export function useView(): View {
-  return useSyncExternalStore(subscribe, () => viewAt(window.location.pathname));
+  return useSyncExternalStore(subscribe, activeView);
 }

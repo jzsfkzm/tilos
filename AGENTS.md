@@ -5,7 +5,7 @@ A React and TypeScript player for Tilos Rádió, built with Vite and Material UI
 ## Product behavior
 
 - The icon-only tabs are broadcasts (`/`), playlist (`/playlist`), and favorite shows (`/favorites`), in that order. Keep accessible names and tooltips on the tabs.
-- Broadcast rows start or resume playback when clicked. The player bar controls playback and seeking. Live playback uses the chosen stream quality.
+- Broadcast rows open the show archive in a closable modal at `/show/<slug>`; each row has a separate play/pause button. The show archive lists broadcasts without day headings, with a relative or calendar date in place of the show name. Direct show links and browser history must work. The player bar controls playback and seeking. Live playback uses the chosen stream quality.
 - Stars favorite shows; playlist controls add or remove individual broadcasts. The current live broadcast has no playlist control. Playlist entries start in order of addition and can be reordered; finishing a queued episode removes it and starts the next entry when its recording is available.
 - Favorites, playlist, playback positions, last playback, language, and other preferences persist in browser storage. Scroll position is per browser tab. Preserve graceful behavior when storage is unavailable.
 - Search finds shows, and the station logo opens settings. The app supports keyboard playback shortcuts and can be installed from the browser.

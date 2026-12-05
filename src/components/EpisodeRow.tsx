@@ -1,3 +1,6 @@
+import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
+import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import CircularProgress from '@mui/material/CircularProgress';
 import DragIndicatorRoundedIcon from '@mui/icons-material/DragIndicatorRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
@@ -8,7 +11,6 @@ import Chip from '@mui/material/Chip';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
-import Typography from '@mui/material/Typography';
 import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Episode } from '../api/types';
@@ -17,7 +19,9 @@ import { useMessages } from '../i18n/language';
 import { formatClock, formatTimeRange } from '../lib/dates';
 import type { PlayerStatus } from '../player/player';
 import { movePlaylistItem, playlistStore, togglePlaylist, usePlaylist } from '../playlist/playlist';
+import { navigateToShow } from '../view';
 import { FavoriteButton } from './FavoriteButton';
+import { ScrollingTitle } from './ScrollingTitle';
 
 const HEADER_HEIGHT = 48;
 
@@ -31,13 +35,14 @@ export interface EpisodeRowProps {
   resumeAt: number | null;
   isFavorite: boolean;
   reorder?: boolean;
-  onPlay: (episode: Episode, isOnAir: boolean) => void;
+  archiveDate?: string;
+  onPlay: (episode: Episode, isOnAir: boolean, isCurrent: boolean) => void;
   onToggleFavorite: (show: FavoriteShow) => void;
 }
 
 /**
- * One broadcast: click the row to play it, click the star to favorite its show. A row the
- * listener left part-way shows where, and playing it carries on from there.
+ * One broadcast: the row opens its show archive; the play button controls playback and
+ * the star favorites its show. A saved position appears on the row.
  */
 export const EpisodeRow = memo(function EpisodeRow({
   episode,
@@ -46,6 +51,7 @@ export const EpisodeRow = memo(function EpisodeRow({
   resumeAt,
   isFavorite,
   reorder,
+  archiveDate,
   onPlay,
   onToggleFavorite,
 }: EpisodeRowProps) {
@@ -61,13 +67,14 @@ export const EpisodeRow = memo(function EpisodeRow({
   useEffect(() => () => stopDrag.current?.(), []);
   const inPlaylist = playlist.some((item) => item.key === episode.key);
   const { show, title } = episode;
-  const time = formatTimeRange(episode.plannedFrom, episode.plannedTo);
+  const time = archiveDate ?? formatTimeRange(episode.plannedFrom, episode.plannedTo);
   const isPlayable = isOnAir || episode.audioUrl !== null;
 
-  const action = isOnAir ? t.listenLive : t.play;
+  const isActive = playback === 'playing' || playback === 'loading';
+  const action = isActive ? t.pause : isOnAir ? t.listenLive : t.play;
   const unavailable = isPlayable ? null : t.recordingNotYet;
   const resume = resumeAt === null ? null : formatClock(resumeAt);
-  const shown = [time, title, unavailable].filter(Boolean);
+  const shown = [archiveDate ? null : time, title, unavailable].filter(Boolean);
   // The resume position is a chip on screen, so it is only spelled out for screen readers.
   const spoken = [time, title, resume && t.resumeAt(resume), unavailable].filter(Boolean);
 
@@ -230,11 +237,44 @@ export const EpisodeRow = memo(function EpisodeRow({
           </Box>,
           document.body,
         )}
-      <ListItemButton
-        selected={playback !== null}
+      <IconButton
+        size="large"
         disabled={!isPlayable}
         aria-label={`${action}: ${show.name}, ${spoken.join(', ')}`}
-        onClick={() => onPlay(episode, isOnAir)}
+        onClick={() => onPlay(episode, isOnAir, playback !== null)}
+        sx={{
+          position: 'absolute',
+          left: reorder ? 40 : 0,
+          top: HEADER_HEIGHT / 2,
+          transform: 'translateY(-50%)',
+          zIndex: 1,
+        }}
+      >
+        {playback === 'loading' ? (
+          <CircularProgress size={24} />
+        ) : isActive ? (
+          <PauseRoundedIcon />
+        ) : (
+          <PlayArrowRoundedIcon />
+        )}
+      </IconButton>
+      <ListItemButton
+        selected={playback !== null}
+        component="a"
+        href={`/show/${encodeURIComponent(show.alias)}`}
+        aria-label={`${t.showBroadcasts(show.name)}, ${spoken.join(', ')}`}
+        onClick={(event) => {
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0
+          )
+            return;
+          event.preventDefault();
+          navigateToShow(show.alias);
+        }}
         sx={{
           minWidth: 0,
           flex: 1,
@@ -255,13 +295,11 @@ export const EpisodeRow = memo(function EpisodeRow({
                 alignItems: 'center',
                 minWidth: 0,
                 height: HEADER_HEIGHT,
-                pl: reorder ? 4 : 0,
+                pl: reorder ? 10 : 5,
                 pr: isOnAir ? 6 : 12,
               }}
             >
-              <Typography component="span" noWrap sx={{ minWidth: 0, flex: 1 }}>
-                {show.name}
-              </Typography>
+              <ScrollingTitle title={archiveDate ?? show.name} />
               {resume && (
                 <Chip
                   icon={<HistoryRoundedIcon />}

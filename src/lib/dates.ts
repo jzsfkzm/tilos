@@ -36,6 +36,12 @@ function dateFormats(locale: string) {
       day: 'numeric',
       weekday: 'long',
     }),
+    date: new Intl.DateTimeFormat(locale, {
+      timeZone: TIME_ZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }),
     shortDateTime: new Intl.DateTimeFormat(locale, {
       timeZone: TIME_ZONE,
       month: 'short',
@@ -58,6 +64,28 @@ export function formatTime(ms: number): string {
 /** "15:00–16:30" */
 export function formatTimeRange(from: number, to: number): string {
   return `${formatTime(from)}–${formatTime(to)}`;
+}
+
+/** Calendar date of a broadcast, in the chosen language and Budapest time. */
+export function formatDate(ms: number, language: Language): string {
+  return FORMATS[language].date.format(ms);
+}
+
+/** Recent broadcast dates in Budapest calendar days; older dates remain unambiguous. */
+export function formatRelativeDate(ms: number, now: number, language: Language): string {
+  const broadcastDay = Date.parse(`${dayKey(ms)}T00:00:00Z`);
+  const today = Date.parse(`${dayKey(now)}T00:00:00Z`);
+  const dayMs = 24 * 60 * 60 * 1000;
+  const days = (today - broadcastDay) / dayMs;
+  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * dayMs;
+  const messages = MESSAGES[language];
+  if (days === 0) return messages.relativeToday;
+  if (broadcastDay >= monday - 7 * dayMs && broadcastDay < monday) return messages.lastWeek;
+  if (broadcastDay >= monday - 14 * dayMs && broadcastDay < monday - 7 * dayMs)
+    return messages.twoWeeksAgo;
+  if (days === 1) return messages.relativeYesterday;
+  if (days >= 2 && broadcastDay >= monday && broadcastDay < today) return messages.thisWeek;
+  return formatDate(ms, language);
 }
 
 /** "dec. 3. 15:00", or in English "3 Dec, 15:00" */

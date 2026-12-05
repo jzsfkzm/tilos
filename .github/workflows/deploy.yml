@@ -74,6 +74,7 @@ jobs:
           cmp dist/index.html /tmp/tilos-deployed.html
           curl --fail --silent --show-error https://tilos.rambutan.hu/playlist -o /dev/null
           curl --fail --silent --show-error https://tilos.rambutan.hu/favorites -o /dev/null
+          curl --fail --silent --show-error https://tilos.rambutan.hu/show/mana-mana -o /dev/null
           curl --fail --silent --show-error 'https://tilos.rambutan.hu/api/show?status=all' -o /dev/null
       - name: Create semantic release
         env:

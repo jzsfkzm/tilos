@@ -20,6 +20,7 @@ import { FavoritesView } from './features/favorites/FavoritesView';
 import { DAYS_STEP, daysToReach } from './features/favorites/useFavoriteEpisodes';
 import { EpisodeFeed } from './features/feed/EpisodeFeed';
 import { windowsToReach } from './features/feed/useEpisodeFeed';
+import { ShowDialog } from './features/show/ShowDialog';
 import { SearchDialog } from './features/search/SearchDialog';
 import { SettingsDrawer } from './features/settings/SettingsDrawer';
 import { useThemeColor } from './features/settings/useThemeColor';
@@ -27,7 +28,7 @@ import { useLanguage, useMessages } from './i18n/language';
 import { findAnchor, readScrollAnchor, restoreAnchor, writeScrollAnchor } from './lib/scrollMemory';
 import { LiveButton } from './player/LiveButton';
 import { PlayerBar } from './player/PlayerBar';
-import { navigateTo, useView, VIEW_PATH, type View } from './view';
+import { navigateTo, useShowAlias, useView, VIEW_PATH, type View } from './view';
 
 // The station's own mark, the one in tilos.hu's header. It is loaded from there rather
 // than copied into this repo: it is theirs, and this way it follows any redesign.
@@ -39,6 +40,7 @@ const SAVE_SCROLL_AFTER_MS = 150;
 export function App() {
   // Which tab is showing is the page's address: / or /favorites.
   const view = useView();
+  const showAlias = useShowAlias();
   const playlist = usePlaylist();
   const now = useNow();
   /** A tab is a real link. A plain click on it switches in place rather than loading the page. */
@@ -225,6 +227,7 @@ export function App() {
         </Container>
       </Box>
       <PlayerBar />
+      {showAlias && <ShowDialog key={showAlias} alias={showAlias} />}
       <SearchDialog open={isSearchOpen} onClose={() => setSearchOpen(false)} />
       <SettingsDrawer open={isSettingsOpen} onClose={() => setSettingsOpen(false)} />
     </Box>

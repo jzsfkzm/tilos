@@ -1,6 +1,8 @@
 import {
   dayKey,
   formatClock,
+  formatDate,
+  formatRelativeDate,
   formatDay,
   formatShortDateTime,
   formatTime,
@@ -104,5 +106,62 @@ describe('in English', () => {
 
   test('the compact date keeps the 24-hour clock', () => {
     expect(formatShortDateTime(Date.UTC(2026, 11, 3, 14, 0), 'en')).toBe('3 Dec, 15:00');
+  });
+});
+
+test('formatDate uses the Budapest calendar date and interface language', () => {
+  const time = Date.UTC(2026, 11, 3, 23, 30);
+  expect(formatDate(time, 'hu')).toBe('2026. 12. 04.');
+  expect(formatDate(time, 'en')).toBe('04/12/2026');
+});
+
+describe('formatRelativeDate', () => {
+  const now = Date.UTC(2026, 11, 4, 12);
+  const daysEarlier = (days: number) => now - days * 24 * 60 * 60 * 1000;
+
+  test.each([
+    [0, 'ma'],
+    [1, 'tegnap'],
+    [2, 'e héten'],
+    [3, 'e héten'],
+    [4, 'e héten'],
+    [5, 'múlt héten'],
+    [11, 'múlt héten'],
+    [12, '2 hete'],
+    [18, '2 hete'],
+    [19, '2026. 11. 15.'],
+  ])('formats %i days ago as %s in Hungarian', (days, expected) => {
+    expect(formatRelativeDate(daysEarlier(days), now, 'hu')).toBe(expected);
+  });
+
+  test('includes both Monday and Sunday of each previous calendar week', () => {
+    const monday = Date.UTC(2026, 11, 7, 12);
+    expect(formatRelativeDate(Date.UTC(2026, 11, 6, 12), monday, 'hu')).toBe('múlt héten');
+    expect(formatRelativeDate(Date.UTC(2026, 10, 30, 12), monday, 'hu')).toBe('múlt héten');
+    expect(formatRelativeDate(Date.UTC(2026, 10, 29, 12), monday, 'hu')).toBe('2 hete');
+    expect(formatRelativeDate(Date.UTC(2026, 10, 23, 12), monday, 'hu')).toBe('2 hete');
+    expect(formatRelativeDate(Date.UTC(2026, 10, 22, 12), monday, 'hu')).toBe('2026. 11. 22.');
+  });
+
+  test('uses calendar weeks across the new year', () => {
+    const monday = Date.UTC(2027, 0, 4, 12);
+    expect(formatRelativeDate(Date.UTC(2027, 0, 3, 12), monday, 'hu')).toBe('múlt héten');
+    expect(formatRelativeDate(Date.UTC(2026, 11, 28, 12), monday, 'hu')).toBe('múlt héten');
+    expect(formatRelativeDate(Date.UTC(2026, 11, 27, 12), monday, 'hu')).toBe('2 hete');
+  });
+
+  test('uses localized English labels and falls back to a future date', () => {
+    expect(formatRelativeDate(daysEarlier(0), now, 'en')).toBe('today');
+    expect(formatRelativeDate(daysEarlier(1), now, 'en')).toBe('yesterday');
+    expect(formatRelativeDate(daysEarlier(3), now, 'en')).toBe('this week');
+    expect(formatRelativeDate(daysEarlier(7), now, 'en')).toBe('last week');
+    expect(formatRelativeDate(daysEarlier(14), now, 'en')).toBe('2 weeks ago');
+    expect(formatRelativeDate(daysEarlier(-1), now, 'en')).toBe('05/12/2026');
+  });
+
+  test('compares Budapest calendar days across a daylight-saving transition', () => {
+    const afterMidnight = Date.UTC(2026, 2, 30, 22, 30);
+    const previousDay = Date.UTC(2026, 2, 30, 0, 30);
+    expect(formatRelativeDate(previousDay, afterMidnight, 'hu')).toBe('tegnap');
   });
 });

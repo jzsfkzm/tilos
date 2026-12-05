@@ -49,6 +49,8 @@ export interface Messages {
   music: string;
   speech: string;
   favoriteShow: (name: string) => string;
+  showBroadcasts: (name: string) => string;
+  noShowEpisodes: string;
 
   // Lists
   loading: string;
@@ -57,6 +59,11 @@ export interface Messages {
   episodesLoadFailed: string;
   today: string;
   yesterday: string;
+  relativeToday: string;
+  relativeYesterday: string;
+  thisWeek: string;
+  lastWeek: string;
+  twoWeeksAgo: string;
 
   // Favorites
   noFavorites: string;
@@ -124,6 +131,8 @@ const hu: Messages = {
   music: 'zene',
   speech: 'szöveg',
   favoriteShow: (name) => `Kedvenc műsor: ${name}`,
+  showBroadcasts: (name) => `Műsor adásai: ${name}`,
+  noShowEpisodes: 'Ehhez a műsorhoz nem található adás.',
 
   loading: 'Betöltés',
   retry: 'Újra',
@@ -131,6 +140,11 @@ const hu: Messages = {
   episodesLoadFailed: 'Nem sikerült betölteni az adásokat.',
   today: 'Ma',
   yesterday: 'Tegnap',
+  relativeToday: 'ma',
+  relativeYesterday: 'tegnap',
+  thisWeek: 'e héten',
+  lastWeek: 'múlt héten',
+  twoWeeksAgo: '2 hete',
 
   noFavorites: 'Még nincs kedvenc műsorod. Az Adások listában a csillaggal jelölheted meg őket.',
   noRecentEpisodes: (days) => `A kedvenc műsoraidnak nem volt adása az elmúlt ${days} napban.`,
@@ -195,6 +209,8 @@ const en: Messages = {
   music: 'music',
   speech: 'talk',
   favoriteShow: (name) => `Favorite show: ${name}`,
+  showBroadcasts: (name) => `Show broadcasts: ${name}`,
+  noShowEpisodes: 'No broadcasts found for this show.',
 
   loading: 'Loading',
   retry: 'Retry',
@@ -202,6 +218,11 @@ const en: Messages = {
   episodesLoadFailed: 'The broadcasts could not be loaded.',
   today: 'Today',
   yesterday: 'Yesterday',
+  relativeToday: 'today',
+  relativeYesterday: 'yesterday',
+  thisWeek: 'this week',
+  lastWeek: 'last week',
+  twoWeeksAgo: '2 weeks ago',
 
   noFavorites: 'You have no favorite shows yet. Mark them with the star in the Broadcasts list.',
   noRecentEpisodes: (days) => `Your favorite shows have not aired in the last ${days} days.`,

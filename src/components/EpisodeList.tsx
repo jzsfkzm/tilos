@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import type { Episode } from '../api/types';
 import { toggleFavorite, useFavorites } from '../favorites/favorites';
 import { useLanguage } from '../i18n/language';
+import { formatRelativeDate } from '../lib/dates';
 import { findOnAir, groupByDay } from '../lib/episodes';
 import { usePositions } from '../player/positions';
 import { usePlayer, usePlayerState } from '../player/usePlayer';
@@ -14,10 +15,11 @@ interface EpisodeListProps {
   episodes: Episode[];
   now: number;
   ordered?: boolean;
+  archive?: boolean;
 }
 
 /** Broadcasts under a sticky heading per day, wired to the player and the favorites. */
-export function EpisodeList({ episodes, now, ordered = false }: EpisodeListProps) {
+export function EpisodeList({ episodes, now, ordered = false, archive = false }: EpisodeListProps) {
   const player = usePlayer();
   const { track, status } = usePlayerState();
   const favorites = useFavorites();
@@ -31,21 +33,25 @@ export function EpisodeList({ episodes, now, ordered = false }: EpisodeListProps
   const currentKey = track?.kind === 'episode' ? track.episode.key : track ? onAirKey : undefined;
 
   const handlePlay = useCallback(
-    (episode: Episode, isOnAir: boolean) => {
-      if (isOnAir) player.playLive();
+    (episode: Episode, isOnAir: boolean, isCurrent: boolean) => {
+      if (isCurrent) player.toggle();
+      else if (isOnAir) player.playLive();
       else player.playEpisode(episode);
     },
     [player],
   );
 
-  if (ordered) {
+  if (ordered || archive) {
     return (
       <List disablePadding>
         {episodes.map((episode) => (
           <EpisodeRow
             key={episode.key}
             episode={episode}
-            reorder
+            reorder={ordered}
+            archiveDate={
+              archive ? formatRelativeDate(episode.plannedFrom, now, language) : undefined
+            }
             isOnAir={episode.key === onAirKey}
             playback={episode.key === currentKey ? status : null}
             resumeAt={episode.key === currentKey ? null : (positions[episode.key]?.seconds ?? null)}
@@ -63,7 +69,9 @@ export function EpisodeList({ episodes, now, ordered = false }: EpisodeListProps
       {groups.map((group) => (
         <li key={group.key}>
           <ul>
-            <ListSubheader sx={{ bgcolor: 'background.default' }}>{group.label}</ListSubheader>
+            <ListSubheader sx={{ bgcolor: 'background.default', zIndex: 2 }}>
+              {group.label}
+            </ListSubheader>
             {group.episodes.map((episode) => (
               <EpisodeRow
                 key={episode.key}

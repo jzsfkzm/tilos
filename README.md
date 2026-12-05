@@ -5,6 +5,7 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
 - **Adások**: every broadcast, newest first, going back a week at a time
 - **Kedvencek**: star a show, then see the newest episodes of the shows you starred, at
   its own address, `/favorites`
+- **Shows**: open a broadcast row to see its show’s archive at `/show/<slug>`; use its play button to listen
 - **Player**: archived episodes with seeking, and the live stream at a quality you choose
 - **Resume**: each episode carries on where you left it, and its row shows the position
 - **Reload**: reloading the page carries on with the broadcast that was on; a fresh visit
@@ -75,7 +76,7 @@ from it. Two ways around that:
 - `src/api`: the tilos.hu client and the episode type
 - `src/player`: the playback engine, the player bar, the live button and its quality menu
 - `src/favorites`: the starred shows
-- `src/features`: the two views, feed and favorites, the show search and the settings
+- `src/features`: the feed, favorites, show archive, search, and settings
 - `src/components`: the episode list both views share
 - `src/i18n`: every text of the interface, in Hungarian and English
 - `src/lib`: Budapest date formatting, list helpers, the local-storage store

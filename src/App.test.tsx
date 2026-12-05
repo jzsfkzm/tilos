@@ -87,7 +87,7 @@ describe('the episode feed', () => {
     ]);
   });
 
-  test('plays an archived episode when its row is clicked', async () => {
+  test('plays and pauses an archived episode with its button', async () => {
     mockApi(EPISODES);
     const { audio, user } = renderApp();
 
@@ -97,9 +97,9 @@ describe('the episode feed', () => {
     expect(audio.play).toHaveBeenCalledTimes(1);
 
     act(() => audio.startPlaying());
-    await user.click(screen.getByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+    await user.click(screen.getByRole('button', { name: /^Szünet: Mana Mana/ }));
 
-    expect(audio.pause).not.toHaveBeenCalled();
+    expect(audio.pause).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: /^Lejátszás: Mana Mana/ })).toBeInTheDocument();
   });
 
@@ -120,7 +120,7 @@ describe('the episode feed', () => {
 
     const row = await screen.findByRole('button', { name: /^Lejátszás: Mezítlábas Mesék/ });
 
-    expect(row).toHaveAttribute('aria-disabled', 'true');
+    expect(row).toBeDisabled();
   });
 
   test('loads the week before on request', async () => {
@@ -618,7 +618,7 @@ describe('resuming episodes', () => {
     const row = screen.getByRole('button', {
       name: `Lejátszás: ${MANA_MANA_ROW}, folytatás: 12:34`,
     });
-    expect(within(row).getByText('12:34')).toBeVisible();
+    expect(within(row.closest('li')!).getByText('12:34')).toBeVisible();
 
     await user.click(row);
 
@@ -638,7 +638,7 @@ describe('resuming episodes', () => {
       audio.advanceTo(754);
     });
 
-    expect(screen.getByRole('button', { name: `Lejátszás: ${MANA_MANA_ROW}` })).toBeVisible();
+    expect(screen.getByRole('button', { name: `Szünet: ${MANA_MANA_ROW}` })).toBeVisible();
   });
 
   test('marks and resumes episodes left on an earlier visit', async () => {
@@ -712,8 +712,8 @@ describe('loading the page again', () => {
 
     // The loaded row carries no "folytatás" mark: its position is in the player bar.
     expect(
-      await screen.findByRole('button', {
-        name: 'Lejátszás: Mana Mana, 15:00–16:30, MANA MANA 1214 - Urban Vinyl',
+      await screen.findByRole('link', {
+        name: 'Műsor adásai: Mana Mana, 15:00–16:30, MANA MANA 1214 - Urban Vinyl',
       }),
     ).toHaveClass('Mui-selected');
   });
@@ -1656,4 +1656,105 @@ test('shows the build version at the bottom of the settings drawer', async () =>
   expect(
     within(screen.getByRole('dialog', { name: 'Beállítások' })).getByText('development'),
   ).toBeVisible();
+});
+
+describe('show archive', () => {
+  test('opens a show from a row, lists its whole archive and plays independently', async () => {
+    const fetchMock = mockApi(EPISODES);
+    const { audio, user } = renderApp();
+    const link = await screen.findByRole('link', { name: /^Műsor adásai: Mana Mana/ });
+    await user.click(link);
+    expect(window.location.pathname).toBe('/show/mana-mana');
+    expect(audio.play).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: 'Mana Mana' });
+    const archive = within(dialog);
+    expect(
+      await archive.findByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ }),
+    ).toBeVisible();
+    const olderRow = archive.getByRole('link', { name: /Műsor adásai: Mana Mana.*1213/ });
+    expect(olderRow).toHaveTextContent('múlt héten');
+    expect(olderRow).toHaveTextContent('MANA MANA 1213 - Pitebeat');
+    expect(olderRow).not.toHaveTextContent('15:00–16:30');
+    expect(olderRow).not.toHaveTextContent('Mana Mana');
+    expect(archive.queryByText(/Tegnap ·/)).not.toBeInTheDocument();
+    expect(requestedUrls(fetchMock)).toContain(`/api/show/mana-mana/episodes?start=0&end=${NOW}`);
+    await user.click(archive.getByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ }));
+    expect(audio.element.src).toBe(lastWeek.audioUrl);
+    act(() => audio.startPlaying());
+    await user.click(archive.getByRole('button', { name: /^Szünet: Mana Mana.*1213/ }));
+    expect(audio.pause).toHaveBeenCalledTimes(1);
+    await user.click(archive.getByRole('button', { name: 'Bezárás' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    expect(screen.queryByRole('dialog', { name: 'Mana Mana' })).not.toBeInTheDocument();
+  });
+
+  test('loads and closes a directly opened show URL', async () => {
+    window.history.replaceState(null, '', '/show/mana-mana');
+    mockApi(EPISODES);
+    const { user } = renderApp();
+    const dialog = await screen.findByRole('dialog', { name: 'Mana Mana' });
+    expect(
+      await within(dialog).findByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ }),
+    ).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Bezárás' }));
+    expect(window.location.pathname).toBe('/');
+  });
+
+  test('keeps the previous tab under the modal and returns to it', async () => {
+    mockApi(EPISODES);
+    const { user } = renderApp();
+    await user.click(
+      (await screen.findAllByRole('button', { name: 'Kedvenc műsor: Mana Mana' }))[0],
+    );
+    await user.click(screen.getByRole('tab', { name: 'Kedvencek' }));
+    await user.click(await screen.findByRole('link', { name: /^Műsor adásai: Mana Mana.*1214/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mana Mana' });
+    await user.click(within(dialog).getByRole('button', { name: 'Bezárás' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/favorites'));
+    expect(screen.getByRole('tab', { name: 'Kedvencek' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+test('keeps sticky day headings above the broadcast controls', async () => {
+  mockApi(EPISODES);
+  renderApp();
+  const heading = await screen.findByText('Ma · december 4., péntek');
+  const play = await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+  expect(Number(window.getComputedStyle(heading).zIndex)).toBeGreaterThan(
+    Number(window.getComputedStyle(play).zIndex),
+  );
+});
+
+test('allows browsing every episode of a long show archive', async () => {
+  const episodes = Array.from({ length: 51 }, (_, index) =>
+    makeEpisode({
+      show: manaManaShow,
+      from: NOW - (index + 1) * 3_600_000,
+      to: NOW - (index + 1) * 3_600_000 + 1_800_000,
+    }),
+  );
+  window.history.replaceState(null, '', '/show/mana-mana');
+  mockApi(episodes);
+  const { user } = renderApp();
+  const dialog = await screen.findByRole('dialog', { name: 'Mana Mana' });
+  expect(
+    await within(dialog).findAllByRole('button', { name: /^Lejátszás: Mana Mana/ }),
+  ).toHaveLength(50);
+  await user.click(within(dialog).getByRole('button', { name: 'Korábbiak betöltése' }));
+  expect(within(dialog).getAllByRole('button', { name: /^Lejátszás: Mana Mana/ })).toHaveLength(51);
+});
+
+test('shows a lowercase relative date in the show archive', async () => {
+  const today = makeEpisode({
+    show: 'Optimal',
+    from: NOW - 3_600_000,
+    to: NOW - 1_800_000,
+  });
+  window.history.replaceState(null, '', '/show/optimal');
+  mockApi([today]);
+  renderApp();
+  const dialog = await screen.findByRole('dialog', { name: 'Optimal' });
+  const row = await within(dialog).findByRole('link', { name: /^Műsor adásai: Optimal/ });
+  expect(within(row).getByText('ma')).toBeVisible();
+  expect(row).not.toHaveTextContent('Optimal');
 });

@@ -49,6 +49,7 @@ export function EpisodeList({ episodes, now, ordered = false, archive = false }:
             key={episode.key}
             episode={episode}
             reorder={ordered}
+            showFavorite={!archive}
             archiveDate={
               archive ? formatRelativeDate(episode.plannedFrom, now, language) : undefined
             }

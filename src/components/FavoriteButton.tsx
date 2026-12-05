@@ -8,14 +8,15 @@ interface FavoriteButtonProps {
   show: FavoriteShow;
   isFavorite: boolean;
   onToggle: (show: FavoriteShow) => void;
+  edge?: 'start' | 'end' | false;
 }
 
 /** The star that marks a show as a favorite. Meant for the end of a list row. */
-export function FavoriteButton({ show, isFavorite, onToggle }: FavoriteButtonProps) {
+export function FavoriteButton({ show, isFavorite, onToggle, edge = 'end' }: FavoriteButtonProps) {
   const t = useMessages();
   return (
     <IconButton
-      edge="end"
+      edge={edge}
       size="large"
       aria-label={t.favoriteShow(show.name)}
       aria-pressed={isFavorite}

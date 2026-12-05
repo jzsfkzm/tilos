@@ -36,6 +36,7 @@ export interface EpisodeRowProps {
   isFavorite: boolean;
   reorder?: boolean;
   archiveDate?: string;
+  showFavorite?: boolean;
   onPlay: (episode: Episode, isOnAir: boolean, isCurrent: boolean) => void;
   onToggleFavorite: (show: FavoriteShow) => void;
 }
@@ -52,6 +53,7 @@ export const EpisodeRow = memo(function EpisodeRow({
   isFavorite,
   reorder,
   archiveDate,
+  showFavorite = true,
   onPlay,
   onToggleFavorite,
 }: EpisodeRowProps) {
@@ -296,7 +298,7 @@ export const EpisodeRow = memo(function EpisodeRow({
                 minWidth: 0,
                 height: HEADER_HEIGHT,
                 pl: reorder ? 10 : 5,
-                pr: isOnAir ? 6 : 12,
+                pr: (isOnAir ? 0 : 6) + (showFavorite ? 6 : 0),
               }}
             >
               <ScrollingTitle title={archiveDate ?? show.name} />
@@ -340,7 +342,7 @@ export const EpisodeRow = memo(function EpisodeRow({
           right: 0,
           top: 0,
           zIndex: 1,
-          pr: 2,
+          pr: showFavorite ? 2 : 1,
         }}
       >
         {!isOnAir && (
@@ -357,7 +359,9 @@ export const EpisodeRow = memo(function EpisodeRow({
             )}
           </IconButton>
         )}
-        <FavoriteButton show={show} isFavorite={isFavorite} onToggle={onToggleFavorite} />
+        {showFavorite && (
+          <FavoriteButton show={show} isFavorite={isFavorite} onToggle={onToggleFavorite} />
+        )}
       </Box>
     </ListItem>
   );

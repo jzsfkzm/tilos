@@ -1671,6 +1671,19 @@ describe('show archive', () => {
     expect(
       await archive.findByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ }),
     ).toBeVisible();
+    const stars = archive.getAllByRole('button', { name: 'Kedvenc műsor: Mana Mana' });
+    expect(stars).toHaveLength(1);
+    expect(stars[0]).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      stars[0].compareDocumentPosition(archive.getByRole('heading', { name: 'Mana Mana' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await user.click(stars[0]);
+    expect(stars[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(favoritesStore.get().some((show) => show.alias === 'mana-mana')).toBe(true);
+    expect(
+      archive.getAllByRole('button', { name: 'Hozzáadás a lejátszási listához: Mana Mana' }),
+    ).toHaveLength(2);
     const olderRow = archive.getByRole('link', { name: /Műsor adásai: Mana Mana.*1213/ });
     expect(olderRow).toHaveTextContent('múlt héten');
     expect(olderRow).toHaveTextContent('MANA MANA 1213 - Pitebeat');
@@ -1757,4 +1770,15 @@ test('shows a lowercase relative date in the show archive', async () => {
   const row = await within(dialog).findByRole('link', { name: /^Műsor adásai: Optimal/ });
   expect(within(row).getByText('ma')).toBeVisible();
   expect(row).not.toHaveTextContent('Optimal');
+});
+
+test('can favorite a show with no broadcasts from its archive header', async () => {
+  window.history.replaceState(null, '', '/show/mana-mana');
+  mockApi([], [makeCatalogueShow('Mana Mana')]);
+  const { user } = renderApp();
+  const dialog = await screen.findByRole('dialog', { name: 'Mana Mana' });
+  expect(within(dialog).getByText('Ehhez a műsorhoz nem található adás.')).toBeVisible();
+  const star = within(dialog).getByRole('button', { name: 'Kedvenc műsor: Mana Mana' });
+  await user.click(star);
+  expect(star).toHaveAttribute('aria-pressed', 'true');
 });

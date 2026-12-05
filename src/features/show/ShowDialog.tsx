@@ -12,6 +12,8 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getShowEpisodes, getShows } from '../../api/client';
+import { FavoriteButton } from '../../components/FavoriteButton';
+import { toggleFavorite, useFavorites } from '../../favorites/favorites';
 import { EpisodeList } from '../../components/EpisodeList';
 import { useMessages } from '../../i18n/language';
 import { mergeStarted } from '../../lib/episodes';
@@ -23,6 +25,7 @@ const PAGE_SIZE = 50;
 export function ShowDialog({ alias }: { alias: string }) {
   const t = useMessages();
   const now = useNow();
+  const favorites = useFavorites();
   const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
   const [limit, setLimit] = useState(PAGE_SIZE);
   const scrollArea = useRef<HTMLDivElement>(null);
@@ -55,8 +58,8 @@ export function ShowDialog({ alias }: { alias: string }) {
     observer.observe(sentinel.current);
     return () => observer.disconnect();
   }, [hasMore, limit, loadMore]);
-  const name =
-    broadcasts[0]?.show.name ?? catalogue.data?.find((show) => show.alias === alias)?.name ?? alias;
+  const show = episodes.data?.[0]?.show ?? catalogue.data?.find((item) => item.alias === alias);
+  const name = show?.name ?? alias;
 
   return (
     <Dialog
@@ -74,11 +77,24 @@ export function ShowDialog({ alias }: { alias: string }) {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 1,
-          px: 2,
+          px: 0,
           py: 1,
         }}
       >
-        <Typography id="show-dialog-title" variant="h6" component="h2">
+        {show && (
+          <FavoriteButton
+            edge={false}
+            show={show}
+            isFavorite={favorites.some((item) => item.id === show.id)}
+            onToggle={toggleFavorite}
+          />
+        )}
+        <Typography
+          id="show-dialog-title"
+          variant="h6"
+          component="h2"
+          sx={{ flex: 1, minWidth: 0 }}
+        >
           {name}
         </Typography>
         <IconButton aria-label={t.close} onClick={closeShow}>

@@ -60,8 +60,6 @@ export interface Messages {
 
   // Favorites
   noFavorites: string;
-  favoriteShows: string;
-  removeFavorite: (name: string) => string;
   noRecentEpisodes: (days: number) => string;
 
   // Search
@@ -135,8 +133,6 @@ const hu: Messages = {
   yesterday: 'Tegnap',
 
   noFavorites: 'Még nincs kedvenc műsorod. Az Adások listában a csillaggal jelölheted meg őket.',
-  favoriteShows: 'Kedvenc műsorok',
-  removeFavorite: (name) => `Eltávolítás a kedvencek közül: ${name}`,
   noRecentEpisodes: (days) => `A kedvenc műsoraidnak nem volt adása az elmúlt ${days} napban.`,
 
   searchShows: 'Műsorok keresése',
@@ -208,8 +204,6 @@ const en: Messages = {
   yesterday: 'Yesterday',
 
   noFavorites: 'You have no favorite shows yet. Mark them with the star in the Broadcasts list.',
-  favoriteShows: 'Favorite shows',
-  removeFavorite: (name) => `Remove from favorites: ${name}`,
   noRecentEpisodes: (days) => `Your favorite shows have not aired in the last ${days} days.`,
 
   searchShows: 'Search shows',

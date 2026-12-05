@@ -382,11 +382,9 @@ describe('the favorites tab', () => {
     expect(screen.getByText(/Még nincs kedvenc műsorod/)).toBeVisible();
   });
 
-  test('lists the starred shows and only their episodes, newest first', async () => {
+  test('lists only the starred shows’ episodes, newest first', async () => {
     await openFavoritesWithManaMana();
 
-    const shows = within(screen.getByRole('list', { name: 'Kedvenc műsorok' }));
-    expect(shows.getByText('Mana Mana')).toBeVisible();
     await screen.findByRole('button', { name: /1213/ });
     expect(rowNames()).toEqual([
       'Lejátszás: Mana Mana, 15:00–16:30, MANA MANA 1214 - Urban Vinyl',
@@ -426,7 +424,9 @@ describe('the favorites tab', () => {
   test('removing the last show brings back the explanation and clears storage', async () => {
     const { user } = await openFavoritesWithManaMana();
 
-    await user.click(screen.getByTitle('Eltávolítás a kedvencek közül: Mana Mana'));
+    await user.click(
+      (await screen.findAllByRole('button', { name: 'Kedvenc műsor: Mana Mana' }))[0],
+    );
 
     expect(screen.getByText(/Még nincs kedvenc műsorod/)).toBeVisible();
     expect(localStorage.getItem('tilos.favorites.v1')).toBe('[]');

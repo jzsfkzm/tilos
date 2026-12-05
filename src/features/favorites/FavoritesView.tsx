@@ -1,11 +1,8 @@
-import CancelRoundedIcon from '@mui/icons-material/CancelRounded';
-import Box from '@mui/material/Box';
-import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { useLayoutEffect } from 'react';
 import { EpisodeList } from '../../components/EpisodeList';
 import { ListFooter } from '../../components/ListFooter';
-import { toggleFavorite, useFavorites } from '../../favorites/favorites';
+import { useFavorites } from '../../favorites/favorites';
 import { useMessages } from '../../i18n/language';
 import { useNow } from '../../lib/useNow';
 import { useFavoriteEpisodes } from './useFavoriteEpisodes';
@@ -40,31 +37,6 @@ export function FavoritesView({ days, onLoadMore, onSettled }: FavoritesViewProp
 
   return (
     <>
-      <Box
-        component="ul"
-        aria-label={t.favoriteShows}
-        sx={{
-          display: 'flex',
-          gap: 1,
-          p: 2,
-          pb: 1,
-          m: 0,
-          listStyle: 'none',
-          // One swipeable row on a phone, so many favorites do not push the list off screen.
-          flexWrap: { xs: 'nowrap', sm: 'wrap' },
-          overflowX: 'auto',
-        }}
-      >
-        {favorites.map((show) => (
-          <li key={show.id}>
-            <Chip
-              label={show.name}
-              onDelete={() => toggleFavorite(show)}
-              deleteIcon={<CancelRoundedIcon titleAccess={t.removeFavorite(show.name)} />}
-            />
-          </li>
-        ))}
-      </Box>
       <EpisodeList episodes={episodes} now={now} />
       {!isBusy && !isError && episodes.length === 0 && (
         <Typography color="text.secondary" sx={{ px: 4, pt: 3, textAlign: 'center' }}>

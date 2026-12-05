@@ -281,7 +281,7 @@ export const EpisodeRow = memo(function EpisodeRow({
           minWidth: 0,
           flex: 1,
           pt: 0,
-          pb: 1,
+          pb: archiveDate === undefined ? 1 : 0,
           pr: 1,
           '&.Mui-selected': { backgroundColor: 'transparent' },
           '&:hover, &.Mui-selected:hover': { backgroundColor: 'transparent' },

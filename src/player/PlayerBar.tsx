@@ -10,7 +10,7 @@ import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Slider from '@mui/material/Slider';
 import Typography from '@mui/material/Typography';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Ref } from 'react';
 import type { Episode } from '../api/types';
 import { useOnAirEpisode } from '../features/feed/useEpisodeFeed';
 import { useLanguage, useMessages } from '../i18n/language';
@@ -24,8 +24,14 @@ import { usePlayerShortcuts } from './usePlayerShortcuts';
 
 const tabularNumbers = { fontVariantNumeric: 'tabular-nums' };
 
-/** What is playing and its controls, fixed under the lists. Not rendered until something is played. */
-export function PlayerBar() {
+/** What is playing and its controls. Not rendered until something is played. */
+export function PlayerBar({
+  placement = 'bottom',
+  playerRef,
+}: {
+  placement?: 'bottom' | 'overlay';
+  playerRef?: Ref<HTMLElement>;
+}) {
   const t = useMessages();
   const language = useLanguage();
   const player = usePlayer();
@@ -48,6 +54,7 @@ export function PlayerBar() {
   return (
     <Paper
       component="footer"
+      ref={playerRef}
       aria-label={t.player}
       square
       elevation={8}
@@ -56,7 +63,13 @@ export function PlayerBar() {
         pt: 1,
         // Clear of the home indicator on phones with no physical button.
         pb: 'calc(8px + env(safe-area-inset-bottom))',
-        zIndex: 1,
+        ...(placement === 'overlay' && {
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+        }),
+        zIndex: placement === 'overlay' ? (theme) => theme.zIndex.modal + 1 : 1,
       }}
     >
       <Container maxWidth="md" disableGutters>

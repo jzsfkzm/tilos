@@ -1817,3 +1817,28 @@ test('shows a padded loading header until the show name is available', async () 
   expect(loadedPadding).not.toBe('0px');
   expect(loadedPadding).not.toBe(loadingPadding);
 });
+
+test('keeps the active player above the show modal at the bottom of the screen', async () => {
+  mockApi(EPISODES);
+  const { audio, user } = renderApp();
+  await user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
+  act(() => {
+    audio.startPlaying();
+    audio.advanceTo(120);
+  });
+  await user.click(screen.getByRole('link', { name: /^Műsor adásai: Mana Mana/ }));
+  const dialog = await screen.findByRole('dialog', { name: 'Mana Mana' });
+  const player = within(dialog).getByRole('contentinfo', { name: 'Lejátszó' });
+  expect(window.getComputedStyle(player).position).toBe('fixed');
+  expect(window.getComputedStyle(player).bottom).toBe('0px');
+  expect(within(player).getByText('2:00')).toBeVisible();
+  await within(dialog).findByRole('link', { name: /^Műsor adásai: Mana Mana.*1214/ });
+  await user.click(within(player).getByRole('button', { name: 'Szünet' }));
+  expect(audio.pause).toHaveBeenCalledTimes(1);
+  await user.click(within(player).getByRole('button', { name: 'Lejátszás' }));
+  expect(audio.play).toHaveBeenCalledTimes(2);
+  await user.click(within(dialog).getByRole('button', { name: 'Bezárás' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/'));
+  expect(screen.getByRole('contentinfo', { name: 'Lejátszó' })).toBeVisible();
+  expect(audio.element.currentTime).toBe(120);
+});

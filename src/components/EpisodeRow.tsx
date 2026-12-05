@@ -8,6 +8,7 @@ import Chip from '@mui/material/Chip';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
+import Typography from '@mui/material/Typography';
 import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Episode } from '../api/types';
@@ -17,6 +18,8 @@ import { formatClock, formatTimeRange } from '../lib/dates';
 import type { PlayerStatus } from '../player/player';
 import { movePlaylistItem, playlistStore, togglePlaylist, usePlaylist } from '../playlist/playlist';
 import { FavoriteButton } from './FavoriteButton';
+
+const HEADER_HEIGHT = 48;
 
 export interface EpisodeRowProps {
   episode: Episode;
@@ -76,6 +79,8 @@ export const EpisodeRow = memo(function EpisodeRow({
       disablePadding
       sx={(theme) => ({
         opacity: ghost ? 0.3 : 1,
+        borderBottom: '1px solid',
+        borderColor: `color-mix(in srgb, ${(theme.vars || theme).palette.divider} 50%, transparent)`,
         backgroundColor:
           playback !== null
             ? theme.alpha(
@@ -101,6 +106,11 @@ export const EpisodeRow = memo(function EpisodeRow({
           aria-label={t.reorderPlaylist(show.name)}
           sx={{
             touchAction: 'none',
+            position: 'absolute',
+            left: 0,
+            top: HEADER_HEIGHT / 2,
+            transform: 'translateY(-50%)',
+            zIndex: 1,
             cursor: ghost ? 'grabbing' : 'grab',
           }}
           onPointerDown={(event) => {
@@ -228,41 +238,73 @@ export const EpisodeRow = memo(function EpisodeRow({
         sx={{
           minWidth: 0,
           flex: 1,
+          pt: 0,
+          pb: 1,
           pr: 1,
           '&.Mui-selected': { backgroundColor: 'transparent' },
           '&:hover, &.Mui-selected:hover': { backgroundColor: 'transparent' },
         }}
       >
         <ListItemText
-          sx={{ minWidth: 0 }}
-          primary={show.name}
+          sx={{ minWidth: 0, my: 0 }}
+          primary={
+            <Box
+              component="span"
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                minWidth: 0,
+                height: HEADER_HEIGHT,
+                pl: reorder ? 4 : 0,
+                pr: isOnAir ? 6 : 12,
+              }}
+            >
+              <Typography component="span" noWrap sx={{ minWidth: 0, flex: 1 }}>
+                {show.name}
+              </Typography>
+              {resume && (
+                <Chip
+                  icon={<HistoryRoundedIcon />}
+                  label={resume}
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  sx={{ ml: 1, fontVariantNumeric: 'tabular-nums' }}
+                />
+              )}
+              {isOnAir ? (
+                <Chip label={t.liveBadge} size="small" color="error" sx={{ ml: 1 }} />
+              ) : (
+                show.type && (
+                  <Chip
+                    label={show.type === 'MUSIC' ? t.music : t.speech}
+                    size="small"
+                    variant="outlined"
+                    sx={{ ml: 1, flexShrink: 0 }}
+                  />
+                )
+              )}
+            </Box>
+          }
           secondary={shown.join(' · ')}
-          slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+          slotProps={{
+            primary: { component: 'div' },
+            secondary: { sx: { overflowWrap: 'anywhere' } },
+          }}
         />
-        {resume && (
-          <Chip
-            icon={<HistoryRoundedIcon />}
-            label={resume}
-            size="small"
-            color="primary"
-            variant="outlined"
-            sx={{ ml: 1, fontVariantNumeric: 'tabular-nums' }}
-          />
-        )}
-        {isOnAir ? (
-          <Chip label={t.liveBadge} size="small" color="error" sx={{ ml: 1 }} />
-        ) : (
-          show.type && (
-            <Chip
-              label={show.type === 'MUSIC' ? t.music : t.speech}
-              size="small"
-              variant="outlined"
-              sx={{ ml: 1, display: { xs: 'none', sm: 'inline-flex' } }}
-            />
-          )
-        )}
       </ListItemButton>
-      <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, pr: 2 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          height: HEADER_HEIGHT,
+          position: 'absolute',
+          right: 0,
+          top: 0,
+          zIndex: 1,
+          pr: 2,
+        }}
+      >
         {!isOnAir && (
           <IconButton
             size="large"

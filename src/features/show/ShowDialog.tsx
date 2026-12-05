@@ -59,7 +59,9 @@ export function ShowDialog({ alias }: { alias: string }) {
     return () => observer.disconnect();
   }, [hasMore, limit, loadMore]);
   const show = episodes.data?.[0]?.show ?? catalogue.data?.find((item) => item.alias === alias);
-  const name = show?.name ?? alias;
+  const loadingName =
+    episodes.isPending || (episodes.isSuccess && !episodes.data.length && catalogue.isPending);
+  const name = loadingName ? `${t.loading}…` : (show?.name ?? alias);
 
   return (
     <Dialog
@@ -77,13 +79,15 @@ export function ShowDialog({ alias }: { alias: string }) {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 1,
-          px: 0,
+          pl: show ? 1 : 2,
+          pr: 1,
           py: 1,
         }}
       >
         {show && (
           <FavoriteButton
             edge={false}
+            size="medium"
             show={show}
             isFavorite={favorites.some((item) => item.id === show.id)}
             onToggle={toggleFavorite}

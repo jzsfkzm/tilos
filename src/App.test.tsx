@@ -1782,3 +1782,38 @@ test('can favorite a show with no broadcasts from its archive header', async () 
   await user.click(star);
   expect(star).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('shows a padded loading header until the show name is available', async () => {
+  window.history.replaceState(null, '', '/show/mana-mana');
+  const fetchMock = mockApi(EPISODES);
+  const originalFetch = fetchMock.getMockImplementation()!;
+  let finish!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  fetchMock.mockImplementation((path) =>
+    path.startsWith('/api/show/mana-mana/episodes') ? pending : originalFetch(path),
+  );
+  renderApp();
+  const dialog = screen.getByRole('dialog', { name: 'Betöltés…' });
+  const heading = within(dialog).getByRole('heading', { name: 'Betöltés…' });
+  const loadingPadding = window.getComputedStyle(heading.parentElement!).paddingLeft;
+  expect(loadingPadding).toBeTruthy();
+  expect(loadingPadding).not.toBe('0px');
+  expect(within(dialog).queryByRole('button', { name: 'Kedvenc műsor: Mana Mana' })).toBeNull();
+  await act(async () => {
+    finish(await originalFetch(`/api/show/mana-mana/episodes?start=0&end=${NOW}`));
+  });
+  const loaded = await screen.findByRole('dialog', { name: 'Mana Mana' });
+  const star = within(loaded).getByRole('button', { name: 'Kedvenc műsor: Mana Mana' });
+  const close = within(loaded).getByRole('button', { name: 'Bezárás' });
+  expect(star).toBeVisible();
+  expect(star).toHaveClass('MuiIconButton-sizeMedium');
+  expect(close).toHaveClass('MuiIconButton-sizeMedium');
+  const loadedPadding = window.getComputedStyle(
+    within(loaded).getByRole('heading').parentElement!,
+  ).paddingLeft;
+  expect(loadedPadding).toBeTruthy();
+  expect(loadedPadding).not.toBe('0px');
+  expect(loadedPadding).not.toBe(loadingPadding);
+});

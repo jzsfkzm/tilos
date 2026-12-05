@@ -18,6 +18,23 @@ test('nothing is loaded to begin with', () => {
 });
 
 describe('playing an episode', () => {
+  test('ends at the broadcast boundary even when the archive continues', () => {
+    const { audio, player } = setup();
+    const ended = jest.fn(() => player.playEpisode(optimal));
+    player.subscribeEnded(ended);
+    player.playEpisode(manaMana);
+    audio.reportDuration(7200);
+    expect(player.getProgress().duration).toBe(5400);
+    audio.startPlaying();
+    audio.advanceTo(5399);
+    expect(ended).not.toHaveBeenCalled();
+    audio.advanceTo(5400);
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect(ended).toHaveBeenCalledWith(manaMana);
+    expect(audio.element.src).toBe(optimal.audioUrl);
+    expect(positionsStore.get()[manaMana.key]).toBeUndefined();
+  });
+
   test('loads its recording and reports loading until sound starts', () => {
     const { audio, player } = setup();
 

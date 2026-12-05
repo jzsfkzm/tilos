@@ -255,6 +255,9 @@ export class Player {
     else if (status === 'error' || !this.audio.hasAttribute('src')) {
       this.load(track, this.progress.currentTime);
     } else {
+      if (this.progress.duration !== null && this.audio.currentTime >= this.progress.duration) {
+        this.audio.currentTime = 0;
+      }
       this.noteLastPlayed(true);
       this.startPlayback();
     }
@@ -290,11 +293,13 @@ export class Player {
   private readonly onEnded = (): void => {
     if (!this.state.track) return;
     this.setStatus('paused');
-    // Heard to the end: there is nothing left to resume.
-    this.rememberPosition();
-    this.noteLastPlayed(false);
     const track = this.state.track;
-    if (track?.kind === 'episode')
+    if (track.kind === 'episode') {
+      this.positions.set(withoutPosition(this.positions.get(), track.episode.key));
+      this.lastSavedSecond = 0;
+    }
+    this.noteLastPlayed(false);
+    if (track.kind === 'episode')
       this.endedListeners.forEach((listener) => listener(track.episode));
   };
 
@@ -308,6 +313,16 @@ export class Player {
   private readonly onTimeUpdate = (): void => {
     const { currentTime } = this.audio;
     this.setProgress({ ...this.progress, currentTime });
+    const { track } = this.state;
+    if (track?.kind === 'episode' && this.isActive()) {
+      const length = (track.episode.plannedTo - track.episode.plannedFrom) / 1000;
+      if (length > 0 && currentTime >= length) {
+        this.audio.pause();
+        this.audio.currentTime = 0;
+        this.onEnded();
+        return;
+      }
+    }
     // Covers steady playback and seeks alike: either way the position has moved on.
     if (Math.abs(currentTime - this.lastSavedSecond) >= SAVE_EVERY_SECONDS) {
       this.rememberPosition();
@@ -349,7 +364,17 @@ export class Player {
 
   private readonly onDurationChange = (): void => {
     const { duration } = this.audio;
-    this.setProgress({ ...this.progress, duration: Number.isFinite(duration) ? duration : null });
+    const { track } = this.state;
+    const length =
+      track?.kind === 'episode' ? (track.episode.plannedTo - track.episode.plannedFrom) / 1000 : 0;
+    this.setProgress({
+      ...this.progress,
+      duration: Number.isFinite(duration)
+        ? length > 0
+          ? Math.min(duration, length)
+          : duration
+        : null,
+    });
   };
 
   private readonly onLiveStreamChange = (): void => {

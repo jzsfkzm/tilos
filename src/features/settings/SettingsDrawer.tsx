@@ -1,4 +1,6 @@
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import AddIcon from '@mui/icons-material/Add';
+import RemoveIcon from '@mui/icons-material/Remove';
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import SettingsBrightnessRoundedIcon from '@mui/icons-material/SettingsBrightnessRounded';
@@ -7,7 +9,6 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
-import Slider from '@mui/material/Slider';
 import { useColorScheme } from '@mui/material/styles';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -16,12 +17,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFavorites } from '../../favorites/favorites';
 import { usePlaylist } from '../../playlist/playlist';
 import { useLiveStreamId } from '../../player/liveStreams';
-import {
-  PLAYBACK_SPEEDS,
-  isPlaybackSpeed,
-  playbackSpeedStore,
-  usePlaybackSpeed,
-} from '../../player/playbackSpeed';
+import { playbackSpeedStore, usePlaybackSpeed } from '../../player/playbackSpeed';
 import { usePositions } from '../../player/positions';
 import { usePlayer } from '../../player/usePlayer';
 import { applySettings, decodeSettings, exportSettings, type Mode } from './portableSettings';
@@ -115,27 +111,30 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
-      <SectionLabel id="settings-speed">
-        {t.playbackSpeed}: {playbackSpeed}×
-      </SectionLabel>
-      <Box sx={{ px: 1 }}>
-        <Slider
-          aria-labelledby="settings-speed"
-          value={playbackSpeed}
-          min={0.5}
-          max={2}
-          step={null}
-          marks={PLAYBACK_SPEEDS.map((value) => ({
-            value,
-            label: value === 0.5 || value === 1 || value === 2 ? `${value}×` : undefined,
-          }))}
-          valueLabelDisplay="auto"
-          valueLabelFormat={(value) => `${value}×`}
-          getAriaValueText={(value) => `${value}×`}
-          onChange={(_, value) => {
-            if (isPlaybackSpeed(value)) playbackSpeedStore.set(value);
-          }}
-        />
+      <SectionLabel id="settings-speed">{t.playbackSpeed}</SectionLabel>
+      <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <IconButton
+          aria-label={t.decreaseSpeed}
+          disabled={playbackSpeed <= 0.5}
+          onClick={() => playbackSpeedStore.set((Math.round(playbackSpeed * 10) - 1) / 10)}
+        >
+          <RemoveIcon />
+        </IconButton>
+        <Button
+          aria-label={t.cycleSpeed(playbackSpeed)}
+          onClick={() =>
+            playbackSpeedStore.set([0.5, 1, 1.5, 2].find((speed) => speed > playbackSpeed) ?? 0.5)
+          }
+        >
+          {playbackSpeed}×
+        </Button>
+        <IconButton
+          aria-label={t.increaseSpeed}
+          disabled={playbackSpeed >= 2}
+          onClick={() => playbackSpeedStore.set((Math.round(playbackSpeed * 10) + 1) / 10)}
+        >
+          <AddIcon />
+        </IconButton>
       </Box>
       {open && <PortableSettings mode={mode ?? 'system'} setMode={setMode} />}
       <Typography

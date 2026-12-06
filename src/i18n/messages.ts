@@ -89,6 +89,9 @@ export interface Messages {
   modeDark: string;
   modeSystem: string;
   playbackSpeed: string;
+  decreaseSpeed: string;
+  increaseSpeed: string;
+  cycleSpeed: (speed: number) => string;
   portableSettings: string;
   portableHint: string;
   copySettings: string;
@@ -168,6 +171,9 @@ const hu: Messages = {
   modeDark: 'Éjszakai',
   modeSystem: 'Automata',
   playbackSpeed: 'Archív adások sebessége',
+  decreaseSpeed: 'Lejátszási sebesség csökkentése',
+  increaseSpeed: 'Lejátszási sebesség növelése',
+  cycleSpeed: (speed) => `Lejátszási sebesség: ${speed}×, következő beállítás`,
   portableSettings: 'Hordozható beállítások',
   portableHint: 'Másold ki, vagy illeszd be egy másik böngészőből.',
   copySettings: 'Másolás',
@@ -247,6 +253,9 @@ const en: Messages = {
   modeDark: 'Night',
   modeSystem: 'Automatic',
   playbackSpeed: 'Archive playback speed',
+  decreaseSpeed: 'Decrease playback speed',
+  increaseSpeed: 'Increase playback speed',
+  cycleSpeed: (speed) => `Playback speed: ${speed}×, next preset`,
   portableSettings: 'Portable settings',
   portableHint: 'Copy this text, or paste it from another browser.',
   copySettings: 'Copy',

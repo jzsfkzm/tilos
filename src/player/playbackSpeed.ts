@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { createPersistentStore } from '../lib/persistentStore';
 
-export const PLAYBACK_SPEEDS = [0.5, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.5, 2] as const;
-export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
+export const PLAYBACK_SPEEDS = Array.from({ length: 16 }, (_, index) => (index + 5) / 10);
+export type PlaybackSpeed = number;
 export const DEFAULT_PLAYBACK_SPEED: PlaybackSpeed = 1;
 
 export function isPlaybackSpeed(value: unknown): value is PlaybackSpeed {

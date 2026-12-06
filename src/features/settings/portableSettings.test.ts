@@ -51,5 +51,5 @@ test('imports older settings without a speed at normal speed and rejects invalid
     positions: {},
   };
   expect(decodeSettings(btoa(JSON.stringify(legacy)))?.playbackSpeed).toBe(1);
-  expect(decodeSettings(btoa(JSON.stringify({ ...legacy, playbackSpeed: 1.3 })))).toBeNull();
+  expect(decodeSettings(btoa(JSON.stringify({ ...legacy, playbackSpeed: 1.35 })))).toBeNull();
 });

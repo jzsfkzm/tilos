@@ -1866,18 +1866,25 @@ test('shows type badges on the feed but not in favorites or the playlist', async
   expect(screen.queryByText('szöveg')).not.toBeInTheDocument();
 });
 
-test('the archive speed slider changes playback in exact steps and preserves live speed', async () => {
+test('archive speed controls change playback and preserve live speed', async () => {
   mockApi(EPISODES);
   const { audio, user } = renderApp();
   await user.click(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ }));
   await user.click(screen.getByRole('button', { name: 'Beállítások' }));
   const drawer = within(screen.getByRole('dialog', { name: 'Beállítások' }));
-  const slider = drawer.getByRole('slider', { name: /Archív adások sebessége/ });
-  expect(slider).toHaveAttribute('min', '0.5');
-  expect(slider).toHaveAttribute('max', '2');
-  fireEvent.change(slider, { target: { value: '1.1' } });
+  const minus = drawer.getByRole('button', { name: 'Lejátszási sebesség csökkentése' });
+  const plus = drawer.getByRole('button', { name: 'Lejátszási sebesség növelése' });
+  await user.click(plus);
   expect(audio.element.playbackRate).toBe(1.1);
   expect(localStorage.getItem('tilos.playbackSpeed.v1')).toBe('1.1');
+  await user.click(drawer.getByRole('button', { name: /Lejátszási sebesség: 1.1×/ }));
+  expect(audio.element.playbackRate).toBe(1.5);
+  await user.click(drawer.getByRole('button', { name: /Lejátszási sebesség: 1.5×/ }));
+  expect(plus).toBeDisabled();
+  await user.click(drawer.getByRole('button', { name: /Lejátszási sebesség: 2×/ }));
+  expect(minus).toBeDisabled();
+  await user.click(plus);
+  expect(audio.element.playbackRate).toBe(0.6);
   await user.click(drawer.getByRole('button', { name: 'Bezárás' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   await user.click(screen.getByRole('button', { name: 'Élő' }));

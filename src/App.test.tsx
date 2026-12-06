@@ -1842,3 +1842,27 @@ test('keeps the active player above the show modal at the bottom of the screen',
   expect(screen.getByRole('contentinfo', { name: 'Lejátszó' })).toBeVisible();
   expect(audio.element.currentTime).toBe(120);
 });
+
+test('shows type badges on the feed but not in favorites or the playlist', async () => {
+  mockApi(EPISODES);
+  const { user } = renderApp();
+  await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+  expect(screen.getAllByText('zene').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('szöveg').length).toBeGreaterThan(0);
+  await user.click(screen.getByRole('button', { name: 'Kedvenc műsor: Mana Mana' }));
+  await user.click(screen.getByRole('button', { name: 'Kedvenc műsor: Mezítlábas Mesék' }));
+  await user.click(
+    screen.getByRole('button', { name: 'Hozzáadás a lejátszási listához: Mana Mana' }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Hozzáadás a lejátszási listához: Mezítlábas Mesék' }),
+  );
+  await user.click(screen.getByRole('tab', { name: 'Kedvencek' }));
+  await screen.findAllByRole('button', { name: /^Lejátszás: Mana Mana/ });
+  expect(screen.queryByText('zene')).not.toBeInTheDocument();
+  expect(screen.queryByText('szöveg')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('tab', { name: 'Lista' }));
+  expect(screen.queryByText('zene')).not.toBeInTheDocument();
+  expect(screen.queryByText('szöveg')).not.toBeInTheDocument();
+});
+

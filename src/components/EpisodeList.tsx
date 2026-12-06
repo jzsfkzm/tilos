@@ -16,10 +16,17 @@ interface EpisodeListProps {
   now: number;
   ordered?: boolean;
   archive?: boolean;
+  showType?: boolean;
 }
 
 /** Broadcasts under a sticky heading per day, wired to the player and the favorites. */
-export function EpisodeList({ episodes, now, ordered = false, archive = false }: EpisodeListProps) {
+export function EpisodeList({
+  episodes,
+  now,
+  ordered = false,
+  archive = false,
+  showType = true,
+}: EpisodeListProps) {
   const player = usePlayer();
   const { track, status } = usePlayerState();
   const favorites = useFavorites();
@@ -50,6 +57,7 @@ export function EpisodeList({ episodes, now, ordered = false, archive = false }:
             episode={episode}
             reorder={ordered}
             showFavorite={!archive}
+            showType={showType}
             archiveDate={
               archive ? formatRelativeDate(episode.plannedFrom, now, language) : undefined
             }
@@ -77,6 +85,7 @@ export function EpisodeList({ episodes, now, ordered = false, archive = false }:
               <EpisodeRow
                 key={episode.key}
                 episode={episode}
+                showType={showType}
                 isOnAir={episode.key === onAirKey}
                 playback={episode.key === currentKey ? status : null}
                 // Not on the row that is loaded: the player bar shows its position, and

@@ -37,7 +37,7 @@ export function FavoritesView({ days, onLoadMore, onSettled }: FavoritesViewProp
 
   return (
     <>
-      <EpisodeList episodes={episodes} now={now} />
+      <EpisodeList episodes={episodes} now={now} showType={false} />
       {!isBusy && !isError && episodes.length === 0 && (
         <Typography color="text.secondary" sx={{ px: 4, pt: 3, textAlign: 'center' }}>
           {t.noRecentEpisodes(days)}

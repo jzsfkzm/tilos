@@ -218,7 +218,7 @@ export function App() {
               onSettled={restoreScroll}
             />
           ) : playlist.length ? (
-            <EpisodeList episodes={playlist} now={now} ordered />
+            <EpisodeList episodes={playlist} now={now} ordered showType={false} />
           ) : (
             <Typography color="text.secondary" sx={{ p: 4, textAlign: 'center' }}>
               {t.noPlaylist}

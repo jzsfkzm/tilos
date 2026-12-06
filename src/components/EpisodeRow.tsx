@@ -37,6 +37,7 @@ export interface EpisodeRowProps {
   reorder?: boolean;
   archiveDate?: string;
   showFavorite?: boolean;
+  showType?: boolean;
   onPlay: (episode: Episode, isOnAir: boolean, isCurrent: boolean) => void;
   onToggleFavorite: (show: FavoriteShow) => void;
 }
@@ -54,6 +55,7 @@ export const EpisodeRow = memo(function EpisodeRow({
   reorder,
   archiveDate,
   showFavorite = true,
+  showType = true,
   onPlay,
   onToggleFavorite,
 }: EpisodeRowProps) {
@@ -315,6 +317,7 @@ export const EpisodeRow = memo(function EpisodeRow({
               {isOnAir ? (
                 <Chip label={t.liveBadge} size="small" color="error" sx={{ ml: 1 }} />
               ) : (
+                showType &&
                 show.type && (
                   <Chip
                     label={show.type === 'MUSIC' ? t.music : t.speech}

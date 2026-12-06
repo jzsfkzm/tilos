@@ -6,7 +6,7 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
 - **Kedvencek**: star a show, then see the newest episodes of the shows you starred, at
   its own address, `/favorites`
 - **Shows**: open a broadcast row to see its show’s archive at `/show/<slug>`; use its play button to listen
-- **Player**: archived episodes with seeking, and the live stream at a quality you choose
+- **Player**: archived episodes with seeking and adjustable playback speed, and the live stream at a quality you choose
 - **Resume**: each episode carries on where you left it, and its row shows the position
 - **Reload**: reloading the page carries on with the broadcast that was on; a fresh visit
   shows it paused, ready to continue. Browsers do not let a freshly loaded page start
@@ -14,8 +14,7 @@ A lean local player for [Tilos Rádió](https://tilos.hu):
   first click or key press. Reloading with the keyboard while something plays avoids that
   in Chromium browsers, as does allowing sound or autoplay for the site in the browser's
   site settings
-- **Settings**: the logo opens a drawer for the language (magyar or English) and the mode
-  (Day, Night or Automatic, which follows the system)
+- **Settings**: the logo opens a drawer for the language, mode, archive playback speed, and portable settings
 - **Install**: it can be put on a phone's home screen and then opens like an app (see
   below)
 - **Search**: the magnifier opens a search over every show the station has or had, by

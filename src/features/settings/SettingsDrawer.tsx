@@ -7,6 +7,7 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
+import Slider from '@mui/material/Slider';
 import { useColorScheme } from '@mui/material/styles';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -15,6 +16,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFavorites } from '../../favorites/favorites';
 import { usePlaylist } from '../../playlist/playlist';
 import { useLiveStreamId } from '../../player/liveStreams';
+import {
+  PLAYBACK_SPEEDS,
+  isPlaybackSpeed,
+  playbackSpeedStore,
+  usePlaybackSpeed,
+} from '../../player/playbackSpeed';
 import { usePositions } from '../../player/positions';
 import { usePlayer } from '../../player/usePlayer';
 import { applySettings, decodeSettings, exportSettings, type Mode } from './portableSettings';
@@ -30,6 +37,7 @@ interface SettingsDrawerProps {
 export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
   const t = useMessages();
   const language = useLanguage();
+  const playbackSpeed = usePlaybackSpeed();
   // MUI keeps the mode itself, in localStorage under "mui-mode".
   const { mode, setMode } = useColorScheme();
   const modes: [Mode, string, ReactNode][] = [
@@ -107,6 +115,28 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
+      <SectionLabel id="settings-speed">
+        {t.playbackSpeed}: {playbackSpeed}×
+      </SectionLabel>
+      <Box sx={{ px: 1 }}>
+        <Slider
+          aria-labelledby="settings-speed"
+          value={playbackSpeed}
+          min={0.5}
+          max={2}
+          step={null}
+          marks={PLAYBACK_SPEEDS.map((value) => ({
+            value,
+            label: value === 0.5 || value === 1 || value === 2 ? `${value}×` : undefined,
+          }))}
+          valueLabelDisplay="auto"
+          valueLabelFormat={(value) => `${value}×`}
+          getAriaValueText={(value) => `${value}×`}
+          onChange={(_, value) => {
+            if (isPlaybackSpeed(value)) playbackSpeedStore.set(value);
+          }}
+        />
+      </Box>
       {open && <PortableSettings mode={mode ?? 'system'} setMode={setMode} />}
       <Typography
         variant="caption"
@@ -141,6 +171,7 @@ function PortableSettings({ mode, setMode }: { mode: Mode; setMode: (mode: Mode)
   useFavorites();
   usePlaylist();
   useLiveStreamId();
+  usePlaybackSpeed();
   usePositions();
   const [input, setInput] = useState<string | null>(null);
   const [message, setMessage] = useState<'copied' | 'imported' | 'invalid' | null>(null);

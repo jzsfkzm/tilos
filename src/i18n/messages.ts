@@ -88,6 +88,7 @@ export interface Messages {
   modeLight: string;
   modeDark: string;
   modeSystem: string;
+  playbackSpeed: string;
   portableSettings: string;
   portableHint: string;
   copySettings: string;
@@ -166,6 +167,7 @@ const hu: Messages = {
   modeLight: 'Nappali',
   modeDark: 'Éjszakai',
   modeSystem: 'Automata',
+  playbackSpeed: 'Archív adások sebessége',
   portableSettings: 'Hordozható beállítások',
   portableHint: 'Másold ki, vagy illeszd be egy másik böngészőből.',
   copySettings: 'Másolás',
@@ -244,6 +246,7 @@ const en: Messages = {
   modeLight: 'Day',
   modeDark: 'Night',
   modeSystem: 'Automatic',
+  playbackSpeed: 'Archive playback speed',
   portableSettings: 'Portable settings',
   portableHint: 'Copy this text, or paste it from another browser.',
   copySettings: 'Copy',

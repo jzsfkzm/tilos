@@ -1,3 +1,4 @@
+import { playbackSpeedStore } from '../player/playbackSpeed';
 import { lastPlayedStore } from '../player/lastPlayed';
 import { liveStreamStore } from '../player/liveStreams';
 import { Player } from '../player/player';
@@ -17,6 +18,7 @@ export function createTestPlayer() {
   const audio = createFakeAudio();
   const player = new Player(audio.element, {
     liveStream: liveStreamStore,
+    playbackSpeed: playbackSpeedStore,
     positions: positionsStore,
     lastPlayed: lastPlayedStore,
   });

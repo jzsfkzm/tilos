@@ -1,3 +1,4 @@
+import { playbackSpeedStore } from './player/playbackSpeed';
 import { QueryClient } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -13,6 +14,7 @@ initializeAnalytics(import.meta.env.PROD, window.location.hostname);
 
 const player = new Player(new Audio(), {
   liveStream: liveStreamStore,
+  playbackSpeed: playbackSpeedStore,
   positions: positionsStore,
   lastPlayed: lastPlayedStore,
 });

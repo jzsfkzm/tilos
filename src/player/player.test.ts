@@ -1,3 +1,4 @@
+import { playbackSpeedStore } from './playbackSpeed';
 import { budapest, makeEpisode } from '../test/fixtures';
 import { createTestPlayer as setup } from '../test/testPlayer';
 import { lastPlayedStore } from './lastPlayed';
@@ -792,4 +793,30 @@ test('a disposed player no longer reacts to the element or the stores', () => {
 
   expect(audio.element.src).toBe(LIVE_128);
   expect(player.getState().status).toBe('playing');
+});
+
+describe('archive playback speed', () => {
+  test('applies saved speed, updates immediately, and always plays live at normal speed', () => {
+    playbackSpeedStore.set(1.5);
+    const { audio, player } = setup();
+    player.playEpisode(manaMana);
+    expect(audio.element.playbackRate).toBe(1.5);
+    playbackSpeedStore.set(0.7);
+    expect(audio.element.playbackRate).toBe(0.7);
+    player.playLive();
+    expect(audio.element.playbackRate).toBe(1);
+    playbackSpeedStore.set(2);
+    expect(audio.element.playbackRate).toBe(1);
+    player.playEpisode(manaMana);
+    expect(audio.element.playbackRate).toBe(2);
+  });
+
+  test('restores a saved episode at the chosen speed', () => {
+    playbackSpeedStore.set(1.2);
+    const first = setup();
+    first.player.playEpisode(manaMana);
+    const next = setup();
+    next.player.restore({ resume: true });
+    expect(next.audio.element.playbackRate).toBe(1.2);
+  });
 });

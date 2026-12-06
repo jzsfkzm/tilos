@@ -2,6 +2,7 @@ import type { Episode } from '../api/types';
 import { currentMessages } from '../i18n/language';
 import type { PersistentStore } from '../lib/persistentStore';
 import type { LastPlayed } from './lastPlayed';
+import type { PlaybackSpeed } from './playbackSpeed';
 import { liveStreamById, type LiveStreamId } from './liveStreams';
 import { withoutPosition, withPosition, type Positions } from './positions';
 
@@ -37,6 +38,7 @@ const MIN_RESUME_SECONDS = 5;
 /** Where the player keeps what has to outlive the page. */
 export interface PlayerStores {
   liveStream: PersistentStore<LiveStreamId>;
+  playbackSpeed: PersistentStore<PlaybackSpeed>;
   positions: PersistentStore<Positions>;
   lastPlayed: PersistentStore<LastPlayed | null>;
 }
@@ -58,6 +60,7 @@ const LIVE: Track = { kind: 'live' };
 export class Player {
   private readonly audio: HTMLAudioElement;
   private readonly liveStream: PersistentStore<LiveStreamId>;
+  private readonly playbackSpeed: PersistentStore<PlaybackSpeed>;
   private readonly positions: PersistentStore<Positions>;
   private readonly lastPlayed: PersistentStore<LastPlayed | null>;
   private state: PlayerState = { track: null, status: 'idle' };
@@ -76,6 +79,7 @@ export class Player {
   constructor(audio: HTMLAudioElement, stores: PlayerStores) {
     this.audio = audio;
     this.liveStream = stores.liveStream;
+    this.playbackSpeed = stores.playbackSpeed;
     this.positions = stores.positions;
     this.lastPlayed = stores.lastPlayed;
 
@@ -91,6 +95,7 @@ export class Player {
     audio.addEventListener('loadedmetadata', this.onLoadedMetadata, { signal });
 
     signal.addEventListener('abort', this.liveStream.subscribe(this.onLiveStreamChange));
+    signal.addEventListener('abort', this.playbackSpeed.subscribe(this.onPlaybackSpeedChange));
     this.registerMediaKeys();
   }
 
@@ -154,6 +159,7 @@ export class Player {
       track.kind === 'episode' ? (this.positions.get()[track.episode.key]?.seconds ?? 0) : 0;
     this.setProgress({ currentTime: startAt, duration: null });
     this.setState({ track, status: 'paused' });
+    this.syncPlaybackSpeed(track);
     if (resume && last.playing) this.resume();
   };
 
@@ -199,6 +205,7 @@ export class Player {
     this.setState({ track, status: 'loading' });
     this.noteLastPlayed(true);
     this.audio.src = track.kind === 'live' ? liveStreamById(this.liveStream.get()).url : track.url;
+    this.syncPlaybackSpeed(track);
     // Set before anything has loaded, this is where playback will begin.
     if (startAt > 0) this.audio.currentTime = startAt;
     this.describeToMediaSession(track);
@@ -330,6 +337,8 @@ export class Player {
   };
 
   private readonly onLoadedMetadata = (): void => {
+    const { track } = this.state;
+    if (track) this.syncPlaybackSpeed(track);
     const start = this.pendingStart;
     this.pendingStart = null;
     // Browsers keep a position set before loading, but should one drop it, it can be set
@@ -375,6 +384,15 @@ export class Player {
           : duration
         : null,
     });
+  };
+
+  private syncPlaybackSpeed(track: Track): void {
+    this.audio.playbackRate = track.kind === 'episode' ? this.playbackSpeed.get() : 1;
+  }
+
+  private readonly onPlaybackSpeedChange = (): void => {
+    const { track } = this.state;
+    if (track) this.syncPlaybackSpeed(track);
   };
 
   private readonly onLiveStreamChange = (): void => {

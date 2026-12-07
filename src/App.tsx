@@ -226,7 +226,11 @@ export function App() {
           )}
         </Container>
       </Box>
-      {showAlias ? <ShowDialog key={showAlias} alias={showAlias} /> : <PlayerBar />}
+      {showAlias ? (
+        <ShowDialog key={showAlias} alias={showAlias} />
+      ) : (
+        !isSearchOpen && <PlayerBar />
+      )}
       <SearchDialog open={isSearchOpen} onClose={() => setSearchOpen(false)} />
       <SettingsDrawer open={isSettingsOpen} onClose={() => setSettingsOpen(false)} />
     </Box>

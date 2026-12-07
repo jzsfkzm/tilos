@@ -13,17 +13,25 @@ import InputBase from '@mui/material/InputBase';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
+import ListItemButton from '@mui/material/ListItemButton';
 import { useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-import { getShows } from '../../api/client';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { getShowEpisodes, getShows } from '../../api/client';
 import type { Show, ShowStatus } from '../../api/types';
+import { EpisodeRow } from '../../components/EpisodeRow';
 import { FavoriteButton } from '../../components/FavoriteButton';
 import { toggleFavorite, useFavorites } from '../../favorites/favorites';
-import { useMessages } from '../../i18n/language';
+import { useLanguage, useMessages } from '../../i18n/language';
+import { formatRelativeDate } from '../../lib/dates';
+import { useNow } from '../../lib/useNow';
+import { PlayerBar } from '../../player/PlayerBar';
+import { usePositions } from '../../player/positions';
+import { usePlayer, usePlayerState } from '../../player/usePlayer';
 import type { Messages } from '../../i18n/messages';
+import { navigateToShow } from '../../view';
 import { searchShows } from './searchShows';
 
 /** Said of shows that are not running, since starring one will not bring new episodes. */
@@ -43,6 +51,23 @@ interface SearchDialogProps {
 export function SearchDialog({ open, onClose }: SearchDialogProps) {
   const t = useMessages();
   const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
+  const [playerElement, setPlayerElement] = useState<HTMLElement | null>(null);
+  const scrollArea = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const area = scrollArea.current;
+    if (!area || !open) return;
+    const measure = () => {
+      area.style.paddingBottom = `${Math.ceil(playerElement?.getBoundingClientRect().height ?? 0)}px`;
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (playerElement) observer?.observe(playerElement);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [open, playerElement]);
 
   return (
     <Dialog
@@ -57,12 +82,19 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
       slotProps={{ paper: { 'aria-label': t.searchShows, sx: { height: { sm: '70vh' } } } }}
     >
       {/* Inside the dialog, so that each opening starts from an empty phrase. */}
-      <Search onClose={onClose} />
+      {open && <PlayerBar placement="overlay" playerRef={setPlayerElement} />}
+      <Search onClose={onClose} scrollArea={scrollArea} />
     </Dialog>
   );
 }
 
-function Search({ onClose }: { onClose: () => void }) {
+function Search({
+  onClose,
+  scrollArea,
+}: {
+  onClose: () => void;
+  scrollArea: React.RefObject<HTMLDivElement | null>;
+}) {
   const t = useMessages();
   const [phrase, setPhrase] = useState('');
   const shows = useQuery({
@@ -96,7 +128,7 @@ function Search({ onClose }: { onClose: () => void }) {
         </IconButton>
       </Box>
       <Divider />
-      <DialogContent sx={{ p: 0 }}>
+      <DialogContent ref={scrollArea} sx={{ p: 0 }}>
         {shows.isPending ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
             <CircularProgress aria-label={t.loading} />
@@ -114,7 +146,7 @@ function Search({ onClose }: { onClose: () => void }) {
             {t.showsLoadFailed}
           </Alert>
         ) : hits.length > 0 ? (
-          <Hits shows={hits} />
+          <Hits shows={hits} onClose={onClose} />
         ) : (
           <Typography color="text.secondary" sx={{ p: 4, textAlign: 'center' }}>
             {phrase.trim() === '' ? t.typeShowName : t.noHits}
@@ -125,44 +157,107 @@ function Search({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Hits({ shows }: { shows: Show[] }) {
+function Hits({ shows, onClose }: { shows: Show[]; onClose: () => void }) {
   const t = useMessages();
   const favorites = useFavorites();
   const favoriteIds = useMemo(() => new Set(favorites.map((show) => show.id)), [favorites]);
 
   return (
     <List disablePadding aria-label={t.hits}>
-      {shows.map((show) => {
-        const note = statusNote(show.status, t);
-        return (
-          <ListItem
-            key={show.id}
-            // Room for the star, so nothing in the row sits under its touch area.
-            sx={{ pr: 9 }}
-            secondaryAction={
-              <FavoriteButton
-                show={show}
-                isFavorite={favoriteIds.has(show.id)}
-                onToggle={toggleFavorite}
-              />
-            }
-          >
-            <ListItemText
-              primary={show.name}
-              secondary={[note, show.description].filter(Boolean).join(' · ')}
-              slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
-            />
-            {show.type && (
-              <Chip
-                label={show.type === 'MUSIC' ? t.music : t.speech}
-                size="small"
-                variant="outlined"
-                sx={{ ml: 1, display: { xs: 'none', sm: 'inline-flex' } }}
-              />
-            )}
-          </ListItem>
-        );
-      })}
+      {shows.map((show) => (
+        <SearchHit
+          key={show.id}
+          show={show}
+          isFavorite={favoriteIds.has(show.id)}
+          onClose={onClose}
+        />
+      ))}
     </List>
+  );
+}
+
+function SearchHit({
+  show,
+  isFavorite,
+  onClose,
+}: {
+  show: Show;
+  isFavorite: boolean;
+  onClose: () => void;
+}) {
+  const t = useMessages();
+  const language = useLanguage();
+  const now = useNow();
+  const player = usePlayer();
+  const { track, status } = usePlayerState();
+  const positions = usePositions();
+  const episodes = useQuery({
+    queryKey: ['show-archive', show.alias],
+    queryFn: ({ signal }) => getShowEpisodes(show.alias, 0, Date.now(), signal),
+    staleTime: 60_000,
+  });
+  const episode = episodes.data?.find((item) => item.plannedFrom <= now);
+  if (episode) {
+    const isOnAir = episode.plannedFrom <= now && now < episode.plannedTo;
+    const current =
+      track?.kind === 'episode' ? track.episode.key === episode.key : Boolean(track && isOnAir);
+    return (
+      <EpisodeRow
+        episode={episode}
+        isOnAir={isOnAir}
+        playback={current ? status : null}
+        resumeAt={current ? null : (positions[episode.key]?.seconds ?? null)}
+        isFavorite={isFavorite}
+        occurrenceDate={formatRelativeDate(episode.plannedFrom, now, language)}
+        onNavigate={onClose}
+        onPlay={(item, live, active) => {
+          if (active) player.toggle();
+          else if (live) player.playLive();
+          else player.playEpisode(item);
+        }}
+        onToggleFavorite={toggleFavorite}
+      />
+    );
+  }
+  const note = statusNote(show.status, t);
+  return (
+    <ListItem
+      sx={{ pr: 9 }}
+      secondaryAction={
+        <FavoriteButton show={show} isFavorite={isFavorite} onToggle={toggleFavorite} />
+      }
+    >
+      <ListItemButton
+        component="a"
+        href={`/show/${encodeURIComponent(show.alias)}`}
+        onClick={(event) => {
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0
+          )
+            return;
+          event.preventDefault();
+          onClose();
+          navigateToShow(show.alias);
+        }}
+      >
+        <ListItemText
+          primary={show.name}
+          secondary={[note, show.description].filter(Boolean).join(' · ')}
+          slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+        />
+        {show.type && (
+          <Chip
+            label={show.type === 'MUSIC' ? t.music : t.speech}
+            size="small"
+            variant="outlined"
+            sx={{ ml: 1, display: { xs: 'none', sm: 'inline-flex' } }}
+          />
+        )}
+      </ListItemButton>
+    </ListItem>
   );
 }

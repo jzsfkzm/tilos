@@ -36,6 +36,8 @@ export interface EpisodeRowProps {
   isFavorite: boolean;
   reorder?: boolean;
   archiveDate?: string;
+  occurrenceDate?: string;
+  onNavigate?: () => void;
   showFavorite?: boolean;
   showType?: boolean;
   onPlay: (episode: Episode, isOnAir: boolean, isCurrent: boolean) => void;
@@ -54,6 +56,8 @@ export const EpisodeRow = memo(function EpisodeRow({
   isFavorite,
   reorder,
   archiveDate,
+  occurrenceDate,
+  onNavigate,
   showFavorite = true,
   showType = true,
   onPlay,
@@ -78,9 +82,11 @@ export const EpisodeRow = memo(function EpisodeRow({
   const action = isActive ? t.pause : isOnAir ? t.listenLive : t.play;
   const unavailable = isPlayable ? null : t.recordingNotYet;
   const resume = resumeAt === null ? null : formatClock(resumeAt);
-  const shown = [archiveDate ? null : time, title, unavailable].filter(Boolean);
+  const shown = [occurrenceDate, archiveDate ? null : time, title, unavailable].filter(Boolean);
   // The resume position is a chip on screen, so it is only spelled out for screen readers.
-  const spoken = [time, title, resume && t.resumeAt(resume), unavailable].filter(Boolean);
+  const spoken = [occurrenceDate, time, title, resume && t.resumeAt(resume), unavailable].filter(
+    Boolean,
+  );
 
   return (
     <ListItem
@@ -277,6 +283,7 @@ export const EpisodeRow = memo(function EpisodeRow({
           )
             return;
           event.preventDefault();
+          onNavigate?.();
           navigateToShow(show.alias);
         }}
         sx={{

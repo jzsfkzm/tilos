@@ -423,6 +423,29 @@ describe('the favorites tab', () => {
     ).toBeVisible();
   });
 
+  test('keeps existing rows mounted while older favorites load', async () => {
+    const { user, fetchMock } = await openFavoritesWithManaMana([...EPISODES, longAgo]);
+    const row = await screen.findByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ });
+    const originalFetch = fetchMock.getMockImplementation()!;
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fetchMock.mockImplementation((path) => pending.then(() => originalFetch(path)));
+
+    await user.click(screen.getByRole('button', { name: 'Korábbiak betöltése' }));
+    expect(screen.getByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ })).toBe(row);
+
+    await act(async () => {
+      release();
+      await pending;
+    });
+    expect(
+      await screen.findByRole('button', { name: /^Lejátszás: Mana Mana.*1200/ }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ })).toBe(row);
+  });
+
   test('removing the last show brings back the explanation and clears storage', async () => {
     const { user } = await openFavoritesWithManaMana();
 
@@ -1196,7 +1219,9 @@ describe('searching for a show', () => {
   const hitNames = () =>
     within(screen.getByRole('list', { name: 'Találatok' }))
       .getAllByRole('listitem')
-      .map((hit) => hit.querySelector('.MuiListItemText-primary')?.textContent);
+      .map((hit) =>
+        hit.querySelector('.MuiListItemText-primary')?.textContent?.replace(/(zene|beszéd)$/, ''),
+      );
 
   test('the magnifier in the top bar opens a modal with a focused search field', async () => {
     const { field } = await openSearch();
@@ -1234,13 +1259,34 @@ describe('searching for a show', () => {
     expect(screen.getByText('Nincs találat.')).toBeVisible();
   });
 
-  test('a hit says what the show is about, and that an ended show is old', async () => {
+  test('the latest broadcast offers playback and playlist controls without navigating', async () => {
+    const { field, modal, user, audio } = await openSearch();
+    await user.type(field, 'mana');
+    const play = await modal.findByRole('button', { name: /^Lejátszás: Mana Mana/ });
+    expect(play).toHaveAccessibleName(/Tegnap/i);
+    await user.click(
+      modal.getByRole('button', { name: 'Hozzáadás a lejátszási listához: Mana Mana' }),
+    );
+    expect(
+      modal.getByRole('button', { name: 'Eltávolítás a lejátszási listáról: Mana Mana' }),
+    ).toBeVisible();
+    await user.click(play);
+    expect(audio.element.src).toBe(manaMana.audioUrl);
+    expect(screen.getByRole('contentinfo', { name: 'Lejátszó' })).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Műsorok keresése' })).toBeVisible();
+    act(() => audio.startPlaying());
+    await user.click(modal.getByRole('button', { name: /^Szünet: Mana Mana/ }));
+    expect(audio.pause).toHaveBeenCalled();
+  });
+
+  test('a result row opens its show archive', async () => {
     const { field, modal, user } = await openSearch();
-
-    await user.type(field, 'a');
-
-    expect(await modal.findByText('Eklektikus zenei mixek.')).toBeVisible();
-    expect(modal.getByText('régi műsor')).toBeVisible();
+    await user.type(field, 'mana');
+    const link = await modal.findByRole('link', { name: /^Műsor adásai: Mana Mana/ });
+    expect(link).toHaveAttribute('href', '/show/mana-mana');
+    await user.click(link);
+    expect(window.location.pathname).toBe('/show/mana-mana');
+    expect(await screen.findByRole('dialog', { name: /Mana Mana/ })).toBeVisible();
   });
 
   test('a hit can be starred and unstarred', async () => {

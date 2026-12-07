@@ -30,6 +30,7 @@ export function EpisodeFeed({ windows, onLoadMore, onSettled }: EpisodeFeedProps
         isError={isError}
         onRetry={() => void retry()}
         onLoadMore={onLoadMore}
+        loadKey={windows}
         autoLoad={!reachedEmptyWindow}
       />
     </>

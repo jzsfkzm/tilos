@@ -13,6 +13,36 @@ import { findOnAir, mergeStarted } from '../../lib/episodes';
 // The feed is cut into fixed 7-day windows (the most the API serves at once) counted from
 // the epoch, so each window is its own cache entry and "one more week" is one more query.
 const WINDOW_MS = MAX_EPISODE_WINDOW_MS;
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Recover usable portions of a window, skipping short ranges the API cannot serve. */
+export async function getRecoverableWindow(start: number, end: number, signal?: AbortSignal) {
+  const lists: Episode[][] = [];
+  let cursor = end;
+  let skipped = 0;
+  while (cursor > start) {
+    let duration = Math.max(HOUR_MS, Math.min(WINDOW_MS, cursor - start));
+    while (true) {
+      const from = cursor - duration;
+      try {
+        lists.push(await getEpisodes(from, cursor, signal));
+        cursor = from;
+        skipped = 0;
+        break;
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        if (duration <= HOUR_MS) {
+          // A sustained outage should surface as an error instead of silently erasing a week.
+          if (++skipped >= 6) throw error;
+          cursor = from;
+          break;
+        }
+        duration = Math.max(HOUR_MS, Math.floor(duration / 2));
+      }
+    }
+  }
+  return mergeStarted(lists, Infinity);
+}
 
 /** A just-finished broadcast gets its recording a while after it ends. */
 const SETTLE_MS = 6 * 60 * 60 * 1000;
@@ -32,7 +62,7 @@ function windowQuery(index: number, now: number) {
   const settled = end + SETTLE_MS < now;
   return queryOptions({
     queryKey: [...WINDOW_KEY, index],
-    queryFn: ({ signal }) => getEpisodes(start, end, signal),
+    queryFn: ({ signal }) => getRecoverableWindow(start, end, signal),
     staleTime: settled ? Infinity : 60_000,
     refetchInterval: settled ? false : 5 * 60_000,
   });

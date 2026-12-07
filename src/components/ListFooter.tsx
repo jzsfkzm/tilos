@@ -15,10 +15,19 @@ interface ListFooterProps {
    * back may keep finding nothing, or it would never stop.
    */
   autoLoad?: boolean;
+  /** Changes whenever the displayed range grows, including when its data is cached. */
+  loadKey?: number;
 }
 
 /** What sits under an episode list: a spinner, a failure with retry, or "load earlier". */
-export function ListFooter({ isBusy, isError, onRetry, onLoadMore, autoLoad }: ListFooterProps) {
+export function ListFooter({
+  isBusy,
+  isError,
+  onRetry,
+  onLoadMore,
+  autoLoad,
+  loadKey,
+}: ListFooterProps) {
   const t = useMessages();
   const sentinel = useRef<HTMLDivElement>(null);
   const canLoadMore = !isBusy && !isError;
@@ -26,7 +35,7 @@ export function ListFooter({ isBusy, isError, onRetry, onLoadMore, autoLoad }: L
 
   useEffect(() => {
     const element = sentinel.current;
-    if (!watch || !element) return;
+    if (!watch || !element || typeof IntersectionObserver === 'undefined') return;
     // Observing afresh after each load reports the current position, so a list still too
     // short to fill the screen keeps loading until it does.
     const observer = new IntersectionObserver(
@@ -39,11 +48,13 @@ export function ListFooter({ isBusy, isError, onRetry, onLoadMore, autoLoad }: L
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [watch, onLoadMore]);
+  }, [watch, onLoadMore, loadKey]);
 
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-      {isError ? (
+    <Box ref={sentinel} sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+      {isBusy ? (
+        <CircularProgress aria-label={t.loading} />
+      ) : isError ? (
         <Alert
           severity="error"
           action={
@@ -54,12 +65,9 @@ export function ListFooter({ isBusy, isError, onRetry, onLoadMore, autoLoad }: L
         >
           {t.episodesLoadFailed}
         </Alert>
-      ) : isBusy ? (
-        <CircularProgress aria-label={t.loading} />
       ) : (
         <Button onClick={onLoadMore}>{t.loadEarlier}</Button>
       )}
-      <div ref={sentinel} />
     </Box>
   );
 }

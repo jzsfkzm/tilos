@@ -143,12 +143,14 @@ describe('the episode feed', () => {
 
   test('says so when the API fails, and loads on retry', async () => {
     const fetchMock = mockApi(EPISODES);
-    fetchMock.mockImplementationOnce(serverError);
+    const healthyApi = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(serverError);
     const { user } = renderApp();
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Nem sikerült betölteni az adásokat.');
 
+    fetchMock.mockImplementation(healthyApi);
     await user.click(within(alert).getByRole('button', { name: 'Újra' }));
 
     expect(await screen.findByRole('button', { name: /^Lejátszás: Mana Mana/ })).toBeVisible();

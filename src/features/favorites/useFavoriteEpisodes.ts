@@ -1,9 +1,9 @@
 import {
-  keepPreviousData,
   queryOptions,
   useQueries,
   useQueryClient,
   type UseQueryResult,
+  type QueryClient,
 } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { getShowEpisodes } from '../../api/client';
@@ -26,7 +26,7 @@ export function daysToReach(timestamp: number, now: number): number {
   return Math.max(1, Math.ceil((now - timestamp) / DAY_MS / DAYS_STEP)) * DAYS_STEP;
 }
 
-function showQuery(alias: string, days: number) {
+function showQuery(alias: string, days: number, queryClient: QueryClient) {
   return queryOptions({
     queryKey: [...SHOW_KEY, alias, days],
     // The window ends at the moment of each fetch, so a refetch picks up new broadcasts.
@@ -37,7 +37,8 @@ function showQuery(alias: string, days: number) {
     staleTime: 60_000,
     refetchInterval: 5 * 60_000,
     // Going further back refetches a longer window; keep showing the shorter one meanwhile.
-    placeholderData: keepPreviousData,
+    // useQueries does not supply previous data to placeholderData when its queries change.
+    placeholderData: queryClient.getQueryData<Episode[]>([...SHOW_KEY, alias, days - DAYS_STEP]),
   });
 }
 
@@ -56,7 +57,7 @@ function combineShows(results: UseQueryResult<Episode[]>[]) {
 export function useFavoriteEpisodes(favorites: FavoriteShow[], days: number, now: number) {
   const queryClient = useQueryClient();
   const { lists, isBusy, isError } = useQueries({
-    queries: favorites.map((show) => showQuery(show.alias, days)),
+    queries: favorites.map((show) => showQuery(show.alias, days, queryClient)),
     combine: combineShows,
   });
   const episodes = useMemo(() => mergeStarted(lists, now), [lists, now]);

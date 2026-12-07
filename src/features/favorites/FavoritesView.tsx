@@ -1,5 +1,5 @@
 import Typography from '@mui/material/Typography';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { EpisodeList } from '../../components/EpisodeList';
 import { ListFooter } from '../../components/ListFooter';
 import { useFavorites } from '../../favorites/favorites';
@@ -21,6 +21,22 @@ export function FavoritesView({ days, onLoadMore, onSettled }: FavoritesViewProp
   const now = useNow();
   const favorites = useFavorites();
   const { episodes, isBusy, isError, retry } = useFavoriteEpisodes(favorites, days, now);
+  const [lastLoad, setLastLoad] = useState<{ days: number; count: number; shows: string }>();
+  const shows = favorites
+    .map((show) => show.id)
+    .sort()
+    .join(',');
+  const autoLoad =
+    episodes.length > 0 &&
+    (!lastLoad ||
+      lastLoad.shows !== shows ||
+      days <= lastLoad.days ||
+      episodes.length > lastLoad.count);
+
+  const loadMore = () => {
+    setLastLoad({ days, count: episodes.length, shows });
+    onLoadMore();
+  };
 
   // A layout effect, so that a scroll position restored here is never seen jumping into place.
   useLayoutEffect(() => {
@@ -47,7 +63,9 @@ export function FavoritesView({ days, onLoadMore, onSettled }: FavoritesViewProp
         isBusy={isBusy}
         isError={isError}
         onRetry={() => void retry()}
-        onLoadMore={onLoadMore}
+        onLoadMore={loadMore}
+        autoLoad={autoLoad}
+        loadKey={days}
       />
     </>
   );

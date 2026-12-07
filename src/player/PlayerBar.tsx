@@ -81,6 +81,7 @@ export function PlayerBar({
             aria-keyshortcuts="Space"
             title={`${isActive ? t.pause : t.play} (${t.spaceKey})`}
             onClick={player.toggle}
+            sx={{ width: 60, height: 60, flexShrink: 0 }}
           >
             {status === 'loading' ? (
               <CircularProgress size={28} />

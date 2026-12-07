@@ -18,7 +18,7 @@ import { useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { getShowEpisodes, getShows } from '../../api/client';
 import type { Show, ShowStatus } from '../../api/types';
 import { EpisodeRow } from '../../components/EpisodeRow';
@@ -28,6 +28,7 @@ import { useLanguage, useMessages } from '../../i18n/language';
 import { formatRelativeDate } from '../../lib/dates';
 import { useNow } from '../../lib/useNow';
 import { PlayerBar } from '../../player/PlayerBar';
+import { usePlayerOverlap } from '../../player/usePlayerOverlap';
 import { usePositions } from '../../player/positions';
 import { usePlayer, usePlayerState } from '../../player/usePlayer';
 import type { Messages } from '../../i18n/messages';
@@ -53,21 +54,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
   const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
   const [playerElement, setPlayerElement] = useState<HTMLElement | null>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const area = scrollArea.current;
-    if (!area || !open) return;
-    const measure = () => {
-      area.style.paddingBottom = `${Math.ceil(playerElement?.getBoundingClientRect().height ?? 0)}px`;
-    };
-    measure();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    if (playerElement) observer?.observe(playerElement);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [open, playerElement]);
+  usePlayerOverlap(scrollArea, playerElement, open);
 
   return (
     <Dialog
@@ -103,7 +90,11 @@ function Search({
     // The catalogue changes a few times a year.
     staleTime: 60 * 60 * 1000,
   });
-  const hits = useMemo(() => searchShows(shows.data ?? [], phrase), [shows.data, phrase]);
+  const canSearch = Array.from(phrase.trim()).length >= 2;
+  const hits = useMemo(
+    () => (canSearch ? searchShows(shows.data ?? [], phrase) : []),
+    [shows.data, phrase, canSearch],
+  );
 
   return (
     <>
@@ -149,7 +140,7 @@ function Search({
           <Hits shows={hits} onClose={onClose} />
         ) : (
           <Typography color="text.secondary" sx={{ p: 4, textAlign: 'center' }}>
-            {phrase.trim() === '' ? t.typeShowName : t.noHits}
+            {!canSearch ? t.typeShowName : t.noHits}
           </Typography>
         )}
       </DialogContent>
@@ -222,14 +213,35 @@ function SearchHit({
   const note = statusNote(show.status, t);
   return (
     <ListItem
-      sx={{ pr: 9 }}
+      disablePadding
+      sx={{
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+        '& .MuiListItemSecondaryAction-root': { top: 24 },
+      }}
       secondaryAction={
-        <FavoriteButton show={show} isFavorite={isFavorite} onToggle={toggleFavorite} />
+        <Box sx={{ display: 'flex', alignItems: 'center', height: 48 }}>
+          <FavoriteButton show={show} isFavorite={isFavorite} onToggle={toggleFavorite} />
+        </Box>
       }
     >
+      {episodes.isPending && episodes.isFetching && (
+        <Box
+          sx={{
+            position: 'absolute',
+            left: 12,
+            top: 24,
+            transform: 'translateY(-50%)',
+            display: 'flex',
+          }}
+        >
+          <CircularProgress size={24} aria-label={t.loading} />
+        </Box>
+      )}
       <ListItemButton
         component="a"
         href={`/show/${encodeURIComponent(show.alias)}`}
+        sx={{ minWidth: 0, flex: 1, pt: 0, pb: 1, pr: 1 }}
         onClick={(event) => {
           if (
             event.metaKey ||
@@ -245,18 +257,35 @@ function SearchHit({
         }}
       >
         <ListItemText
-          primary={show.name}
-          secondary={[note, show.description].filter(Boolean).join(' · ')}
-          slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
+          sx={{ minWidth: 0, my: 0 }}
+          primary={
+            <Box
+              component="span"
+              sx={{ display: 'flex', alignItems: 'center', height: 48, pl: 5, pr: 12 }}
+            >
+              <Typography component="span" noWrap>
+                {show.name}
+              </Typography>
+              {show.type && (
+                <Chip
+                  label={show.type === 'MUSIC' ? t.music : t.speech}
+                  size="small"
+                  variant="outlined"
+                  sx={{ ml: 1, flexShrink: 0 }}
+                />
+              )}
+            </Box>
+          }
+          secondary={
+            episodes.isPending && episodes.isFetching
+              ? t.loading
+              : [note, show.description].filter(Boolean).join(' · ')
+          }
+          slotProps={{
+            primary: { component: 'div' },
+            secondary: { sx: { overflowWrap: 'anywhere' } },
+          }}
         />
-        {show.type && (
-          <Chip
-            label={show.type === 'MUSIC' ? t.music : t.speech}
-            size="small"
-            variant="outlined"
-            sx={{ ml: 1, display: { xs: 'none', sm: 'inline-flex' } }}
-          />
-        )}
       </ListItemButton>
     </ListItem>
   );

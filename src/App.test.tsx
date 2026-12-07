@@ -1220,7 +1220,9 @@ describe('searching for a show', () => {
     within(screen.getByRole('list', { name: 'Találatok' }))
       .getAllByRole('listitem')
       .map((hit) =>
-        hit.querySelector('.MuiListItemText-primary')?.textContent?.replace(/(zene|beszéd)$/, ''),
+        hit
+          .querySelector('.MuiListItemText-primary')
+          ?.textContent?.replace(/(zene|beszéd|szöveg)$/, ''),
       );
 
   test('the magnifier in the top bar opens a modal with a focused search field', async () => {
@@ -1228,7 +1230,7 @@ describe('searching for a show', () => {
 
     expect(field).toHaveFocus();
     expect(field).toHaveValue('');
-    expect(await screen.findByText('Írd be egy műsor címét!')).toBeVisible();
+    expect(await screen.findByText('Írj be legalább két karaktert!')).toBeVisible();
   });
 
   test('the X closes the modal', async () => {
@@ -1246,6 +1248,15 @@ describe('searching for a show', () => {
 
     await screen.findByRole('list', { name: 'Találatok' });
     expect(hitNames()).toEqual(['Radio Africa', 'Rádió Kabaré', 'Banditarádió']);
+  });
+
+  test('waits for two characters before showing search results', async () => {
+    const { field, user } = await openSearch();
+    await user.type(field, 'r');
+    expect(screen.getByText('Írj be legalább két karaktert!')).toBeVisible();
+    expect(screen.queryByRole('list', { name: 'Találatok' })).not.toBeInTheDocument();
+    await user.type(field, 'a');
+    expect(await screen.findByRole('list', { name: 'Találatok' })).toBeVisible();
   });
 
   test('narrows the hits as more is typed, and says when there are none', async () => {
@@ -1527,7 +1538,7 @@ describe('the settings drawer', () => {
 
       const modal = within(await screen.findByRole('dialog', { name: 'Search shows' }));
       expect(modal.getByPlaceholderText('Search')).toHaveFocus();
-      expect(await modal.findByText("Type a show's name.")).toBeVisible();
+      expect(await modal.findByText('Enter at least two characters.')).toBeVisible();
     });
 
     test('and magyar switches it back', async () => {

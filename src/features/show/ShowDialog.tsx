@@ -10,7 +10,7 @@ import { useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getShowEpisodes, getShows } from '../../api/client';
 import { FavoriteButton } from '../../components/FavoriteButton';
 import { toggleFavorite, useFavorites } from '../../favorites/favorites';
@@ -19,6 +19,7 @@ import { useMessages } from '../../i18n/language';
 import { mergeStarted } from '../../lib/episodes';
 import { useNow } from '../../lib/useNow';
 import { PlayerBar } from '../../player/PlayerBar';
+import { usePlayerOverlap } from '../../player/usePlayerOverlap';
 import { closeShow } from '../../view';
 
 const PAGE_SIZE = 50;
@@ -33,25 +34,7 @@ export function ShowDialog({ alias }: { alias: string }) {
   const scrollArea = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const loadMore = useCallback(() => setLimit((current) => current + PAGE_SIZE), []);
-  useLayoutEffect(() => {
-    const area = scrollArea.current;
-    if (!area) return;
-    if (!playerElement) {
-      area.style.paddingBottom = '0px';
-      return;
-    }
-    const measure = () => {
-      area.style.paddingBottom = `${Math.ceil(playerElement.getBoundingClientRect().height)}px`;
-    };
-    measure();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    observer?.observe(playerElement);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [playerElement]);
+  usePlayerOverlap(scrollArea, playerElement);
   const episodes = useQuery({
     queryKey: ['show-archive', alias],
     queryFn: ({ signal }) => getShowEpisodes(alias, 0, Date.now(), signal),

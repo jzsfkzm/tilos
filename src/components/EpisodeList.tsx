@@ -78,7 +78,19 @@ export function EpisodeList({
       {groups.map((group) => (
         <li key={group.key}>
           <ul>
-            <ListSubheader sx={{ bgcolor: 'background.default', zIndex: 2 }}>
+            <ListSubheader
+              sx={{
+                bgcolor: 'background.default',
+                color: 'text.primary',
+                fontWeight: 600,
+                fontSize: '15px',
+                lineHeight: '56px',
+                pl: '56px',
+                boxShadow: (theme) =>
+                  `inset 0 -1px color-mix(in srgb, ${(theme.vars || theme).palette.text.primary} 30%, ${(theme.vars || theme).palette.background.default})`,
+                zIndex: 2,
+              }}
+            >
               {group.label}
             </ListSubheader>
             {group.episodes.map((episode) => (

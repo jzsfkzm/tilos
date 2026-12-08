@@ -242,14 +242,29 @@ function SearchHit({
       sx={{
         borderBottom: '1px solid',
         borderColor: 'divider',
-        '& .MuiListItemSecondaryAction-root': { top: 24 },
       }}
-      secondaryAction={
-        <Box sx={{ display: 'flex', alignItems: 'center', height: 48 }}>
-          <FavoriteButton show={show} isFavorite={isFavorite} onToggle={toggleFavorite} />
-        </Box>
-      }
     >
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          height: 48,
+          position: 'absolute',
+          right: 0,
+          top: '50%',
+          transform: 'translateY(-50%)',
+          zIndex: 1,
+          '& .MuiIconButton-root': { width: 48, height: 48 },
+          '& .MuiSvgIcon-root': { fontSize: 20 },
+        }}
+      >
+        <FavoriteButton
+          edge={false}
+          show={show}
+          isFavorite={isFavorite}
+          onToggle={toggleFavorite}
+        />
+      </Box>
       {episodes.isPending && episodes.isFetching && (
         <Box
           sx={{

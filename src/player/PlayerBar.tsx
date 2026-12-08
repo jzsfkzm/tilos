@@ -59,10 +59,11 @@ export function PlayerBar({
       square
       elevation={8}
       sx={{
-        px: { xs: 1, sm: 2 },
-        pt: 1,
+        pl: { xs: 1, sm: 2 },
+        pr: { xs: 1, sm: 2 },
+        pt: 1.5,
         // Clear of the home indicator on phones with no physical button.
-        pb: 'calc(8px + env(safe-area-inset-bottom))',
+        pb: `calc(${isEpisode ? 4 : 12}px + env(safe-area-inset-bottom))`,
         ...(placement === 'overlay' && {
           position: 'fixed',
           bottom: 0,
@@ -81,7 +82,11 @@ export function PlayerBar({
             aria-keyshortcuts="Space"
             title={`${isActive ? t.pause : t.play} (${t.spaceKey})`}
             onClick={player.toggle}
-            sx={{ width: 60, height: 60, flexShrink: 0 }}
+            sx={{
+              width: 48,
+              height: 48,
+              flexShrink: 0,
+            }}
           >
             {status === 'loading' ? (
               <CircularProgress size={28} />
@@ -92,7 +97,19 @@ export function PlayerBar({
             )}
           </IconButton>
           <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography variant="subtitle2" noWrap>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontSize: '0.9375rem',
+                fontWeight: 650,
+                lineHeight: 1.3,
+                display: '-webkit-box',
+                WebkitBoxOrient: 'vertical',
+                WebkitLineClamp: 2,
+                overflow: 'hidden',
+                overflowWrap: 'anywhere',
+              }}
+            >
               {title}
             </Typography>
             {status === 'error' ? (
@@ -105,30 +122,37 @@ export function PlayerBar({
                 {t.clickToContinue}
               </Typography>
             ) : (
-              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                noWrap
+                sx={{ display: 'block', mt: 0.375 }}
+              >
                 {subtitle}
               </Typography>
             )}
           </Box>
           {isEpisode ? (
-            <>
+            <Box sx={{ display: 'flex', flexShrink: 0 }}>
               <IconButton
                 aria-label={t.skipBack(SKIP_BACK_SECONDS)}
                 aria-keyshortcuts="ArrowLeft"
                 title={`${t.skipBack(SKIP_BACK_SECONDS)} (←)`}
+                sx={{ width: 48, height: 48 }}
                 onClick={() => player.skip(-SKIP_BACK_SECONDS)}
               >
-                <Replay10RoundedIcon />
+                <Replay10RoundedIcon sx={{ fontSize: 20 }} />
               </IconButton>
               <IconButton
                 aria-label={t.skipForward(SKIP_FORWARD_SECONDS)}
                 aria-keyshortcuts="ArrowRight"
                 title={`${t.skipForward(SKIP_FORWARD_SECONDS)} (→)`}
+                sx={{ width: 48, height: 48 }}
                 onClick={() => player.skip(SKIP_FORWARD_SECONDS)}
               >
-                <Forward30RoundedIcon />
+                <Forward30RoundedIcon sx={{ fontSize: 20 }} />
               </IconButton>
-            </>
+            </Box>
           ) : (
             <Chip label={t.liveBadge} size="small" color="error" sx={{ mr: 1 }} />
           )}
@@ -178,7 +202,7 @@ function SeekBar() {
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1 }}>
-      <Typography variant="caption" sx={tabularNumbers}>
+      <Typography variant="caption" color="text.secondary" sx={tabularNumbers}>
         {formatClock(shownTime)}
       </Typography>
       <Slider
@@ -195,7 +219,7 @@ function SeekBar() {
           setDragTime(null);
         }}
       />
-      <Typography variant="caption" sx={tabularNumbers}>
+      <Typography variant="caption" color="text.secondary" sx={tabularNumbers}>
         {duration === null ? '–:––' : formatClock(duration)}
       </Typography>
     </Box>

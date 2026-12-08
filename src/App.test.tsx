@@ -1768,6 +1768,11 @@ describe('show archive', () => {
     expect(
       await within(dialog).findByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ }),
     ).toBeVisible();
+    const type = within(dialog).getByText('zene');
+    expect(type.parentElement?.previousElementSibling).toBe(
+      within(dialog).getByRole('heading', { name: 'Mana Mana' }),
+    );
+    expect(within(dialog).getAllByText('zene')).toHaveLength(1);
     await user.click(within(dialog).getByRole('button', { name: 'Bezárás' }));
     expect(window.location.pathname).toBe('/');
   });

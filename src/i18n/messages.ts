@@ -80,6 +80,7 @@ export interface Messages {
   searchField: string;
   close: string;
   showsLoadFailed: string;
+  creatorsLoadFailed: string;
   typeShowName: string;
   noHits: string;
   hits: string;
@@ -164,10 +165,11 @@ const hu: Messages = {
   noRecentEpisodes: (days) => `A kedvenc műsoraidnak nem volt adása az elmúlt ${days} napban.`,
 
   searchShows: 'Műsorok keresése',
-  searchPlaceholder: 'Keresés',
-  searchField: 'Keresés a műsorok között',
+  searchPlaceholder: 'Műsor vagy alkotó keresése',
+  searchField: 'Keresés műsorokra és alkotókra',
   close: 'Bezárás',
   showsLoadFailed: 'Nem sikerült betölteni a műsorokat.',
+  creatorsLoadFailed: 'Az alkotók keresése nem érhető el.',
   typeShowName: 'Írj be legalább két karaktert!',
   noHits: 'Nincs találat.',
   hits: 'Találatok',
@@ -251,10 +253,11 @@ const en: Messages = {
   noRecentEpisodes: (days) => `Your favorite shows have not aired in the last ${days} days.`,
 
   searchShows: 'Search shows',
-  searchPlaceholder: 'Search',
-  searchField: 'Search among the shows',
+  searchPlaceholder: 'Search shows or creators',
+  searchField: 'Search shows and creators',
   close: 'Close',
   showsLoadFailed: 'The shows could not be loaded.',
+  creatorsLoadFailed: 'Creator search is unavailable.',
   typeShowName: 'Enter at least two characters.',
   noHits: 'No results.',
   hits: 'Results',

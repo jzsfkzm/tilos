@@ -22,6 +22,18 @@ describe('searchShows', () => {
   ];
   const search = (phrase: string) => names(...searchShows(catalogue, phrase));
 
+  test('finds creators without accents and keeps name matches first', () => {
+    const creators = { [catalogue[4].id]: ['Rádió Készítő'] };
+    expect(names(...searchShows(catalogue, 'keszito', creators))).toEqual(['Mana Mana']);
+    expect(names(...searchShows(catalogue, 'radio', creators))).toEqual([
+      'Radio Africa',
+      'Rádió Kabaré',
+      'Egyetemi Rádió',
+      'Banditarádió',
+      'Mana Mana',
+    ]);
+  });
+
   test('finds nothing for an empty phrase', () => {
     expect(search('')).toEqual([]);
     expect(search('   ')).toEqual([]);

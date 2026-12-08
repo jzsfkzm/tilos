@@ -141,7 +141,7 @@ export function PlayerBar({
                 sx={{ width: 48, height: 48 }}
                 onClick={() => player.skip(-SKIP_BACK_SECONDS)}
               >
-                <Replay10RoundedIcon sx={{ fontSize: 20 }} />
+                <Replay10RoundedIcon />
               </IconButton>
               <IconButton
                 aria-label={t.skipForward(SKIP_FORWARD_SECONDS)}
@@ -150,7 +150,7 @@ export function PlayerBar({
                 sx={{ width: 48, height: 48 }}
                 onClick={() => player.skip(SKIP_FORWARD_SECONDS)}
               >
-                <Forward30RoundedIcon sx={{ fontSize: 20 }} />
+                <Forward30RoundedIcon />
               </IconButton>
             </Box>
           ) : (

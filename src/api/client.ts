@@ -37,6 +37,31 @@ export async function getShows(signal?: AbortSignal): Promise<Show[]> {
   return data.flatMap((raw) => parseShow(raw) ?? []);
 }
 
+/** Fetch contributor names with a bounded number of concurrent requests. */
+export async function getShowContributors(
+  shows: Show[],
+  signal?: AbortSignal,
+): Promise<Record<string, string[]>> {
+  const result: Record<string, string[]> = {};
+  let next = 0;
+  async function worker() {
+    while (next < shows.length) {
+      const show = shows[next++];
+      const detail = await fetchJson(`show/${encodeURIComponent(show.alias)}`, signal);
+      if (!isRecord(detail) || !Array.isArray(detail.contributors)) {
+        throw new ApiError('tilos.hu API returned no contributors');
+      }
+      result[show.id] = detail.contributors.flatMap((contributor: unknown) => {
+        if (!isRecord(contributor)) return [];
+        const author = isRecord(contributor.author) ? contributor.author : null;
+        return [contributor.nick, author?.name].filter(isNonEmptyString);
+      });
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(8, shows.length) }, () => worker()));
+  return result;
+}
+
 export function newestFirst(episodes: Episode[]): Episode[] {
   return [...episodes].sort((a, b) => b.plannedFrom - a.plannedFrom);
 }

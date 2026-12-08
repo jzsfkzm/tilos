@@ -282,9 +282,9 @@ export const EpisodeRow = memo(function EpisodeRow({
           zIndex: 1,
           width: 48,
           height: 48,
-          '& svg': {
+          '& .MuiSvgIcon-root': {
             border: '1px solid',
-            borderColor: 'text.secondary',
+            borderColor: finished && !isActive ? 'success.main' : 'text.secondary',
             borderRadius: '50%',
             p: '5px',
             boxSizing: 'content-box',

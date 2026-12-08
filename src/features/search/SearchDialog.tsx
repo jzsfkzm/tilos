@@ -18,7 +18,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
-import { getShowEpisodes, getShows } from '../../api/client';
+import { getShowEpisodes } from '../../api/client';
 import type { Show, ShowStatus } from '../../api/types';
 import { EpisodeRow } from '../../components/EpisodeRow';
 import { FavoriteButton } from '../../components/FavoriteButton';
@@ -33,6 +33,7 @@ import { usePlayer, usePlayerState } from '../../player/usePlayer';
 import type { Messages } from '../../i18n/messages';
 import { navigateToShow } from '../../view';
 import { searchShows } from './searchShows';
+import { cachedContributors, cachedShows } from './catalogueCache';
 
 /** Said of shows that are not running, since starring one will not bring new episodes. */
 function statusNote(status: ShowStatus | null, t: Messages): string | null {
@@ -85,14 +86,21 @@ function Search({
   const [phrase, setPhrase] = useState('');
   const shows = useQuery({
     queryKey: ['shows'],
-    queryFn: ({ signal }) => getShows(signal),
+    queryFn: ({ signal }) => cachedShows(signal),
     // The catalogue changes a few times a year.
     staleTime: 60 * 60 * 1000,
   });
   const canSearch = Array.from(phrase.trim()).length >= 2;
+  const contributors = useQuery({
+    queryKey: ['show-contributors'],
+    queryFn: ({ signal }) => cachedContributors(shows.data ?? [], signal),
+    enabled: canSearch && !!shows.data,
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
   const hits = useMemo(
-    () => (canSearch ? searchShows(shows.data ?? [], phrase) : []),
-    [shows.data, phrase, canSearch],
+    () => (canSearch ? searchShows(shows.data ?? [], phrase, contributors.data) : []),
+    [shows.data, phrase, canSearch, contributors.data],
   );
 
   return (
@@ -119,6 +127,24 @@ function Search({
       </Box>
       <Divider />
       <DialogContent ref={scrollArea} sx={{ p: 0 }}>
+        {canSearch && contributors.isFetching && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+            <CircularProgress size={24} aria-label={t.loading} />
+          </Box>
+        )}
+        {canSearch && contributors.isError && (
+          <Alert
+            severity="warning"
+            sx={{ m: 2 }}
+            action={
+              <Button color="inherit" size="small" onClick={() => void contributors.refetch()}>
+                {t.retry}
+              </Button>
+            }
+          >
+            {t.creatorsLoadFailed}
+          </Alert>
+        )}
         {shows.isPending ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
             <CircularProgress aria-label={t.loading} />
@@ -137,7 +163,7 @@ function Search({
           </Alert>
         ) : hits.length > 0 ? (
           <Hits shows={hits} onClose={onClose} />
-        ) : (
+        ) : canSearch && contributors.isFetching ? null : (
           <Typography color="text.secondary" sx={{ p: 4, textAlign: 'center' }}>
             {!canSearch ? t.typeShowName : t.noHits}
           </Typography>
@@ -228,8 +254,8 @@ function SearchHit({
         <Box
           sx={{
             position: 'absolute',
-            left: 12,
-            top: 24,
+            left: 20,
+            top: '50%',
             transform: 'translateY(-50%)',
             display: 'flex',
           }}

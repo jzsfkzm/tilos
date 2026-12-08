@@ -2,7 +2,6 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
@@ -101,13 +100,6 @@ export function ShowDialog({ alias }: { alias: string }) {
         <Typography id="show-dialog-title" variant="h6" component="h2" sx={{ minWidth: 0 }}>
           {name}
         </Typography>
-        {show?.type && (
-          <Chip
-            label={show.type === 'MUSIC' ? t.music : t.speech}
-            size="small"
-            variant="outlined"
-          />
-        )}
         <Box sx={{ flex: 1 }} />
         <IconButton aria-label={t.close} onClick={closeShow}>
           <CloseRoundedIcon />

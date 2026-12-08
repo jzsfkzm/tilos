@@ -46,6 +46,9 @@ export function mockApi(episodes: Episode[], shows: Show[] = []) {
     if (url.pathname === '/api/show') {
       return Promise.resolve(jsonResponse(shows.map(toApiShow)));
     }
+    if (/^\/api\/show\/[^/]+$/.test(url.pathname)) {
+      return Promise.resolve(jsonResponse({ contributors: [] }));
+    }
     const start = Number(url.searchParams.get('start'));
     const end = Number(url.searchParams.get('end'));
     const alias = /^\/api\/show\/([^/]+)\/episodes$/.exec(url.pathname)?.[1];

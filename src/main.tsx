@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { cachedContributors, cachedShows } from './features/search/catalogueCache';
 import { initializeAnalytics } from './analytics/analytics';
 import { AppProviders } from './AppProviders';
 import { lastPlayedStore } from './player/lastPlayed';
@@ -29,6 +30,25 @@ player.restore({ resume: reloaded });
 // Closing or reloading the tab gives no pause to save on, so save on the way out.
 window.addEventListener('pagehide', player.rememberPosition);
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
+
+// Warm the search cache without holding up the player or the first render.
+void queryClient
+  .fetchQuery({
+    queryKey: ['shows'],
+    queryFn: ({ signal }) => cachedShows(signal),
+    staleTime: 60 * 60 * 1000,
+  })
+  .then((shows) =>
+    queryClient.prefetchQuery({
+      queryKey: ['show-contributors'],
+      queryFn: ({ signal }) => cachedContributors(shows, signal),
+      staleTime: 60 * 60 * 1000,
+      retry: false,
+    }),
+  )
+  .catch(() => {
+    // Search will offer a retry if the station is unavailable.
+  });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1213,7 +1213,7 @@ describe('searching for a show', () => {
     const rendered = renderApp();
     await rendered.user.click(screen.getByRole('button', { name: 'Keresés' }));
     const modal = within(await screen.findByRole('dialog', { name: 'Műsorok keresése' }));
-    return { ...rendered, modal, field: modal.getByPlaceholderText('Keresés') };
+    return { ...rendered, modal, field: modal.getByPlaceholderText('Műsor vagy alkotó keresése') };
   }
 
   const hitNames = () =>
@@ -1325,7 +1325,7 @@ describe('searching for a show', () => {
     await user.click(await screen.findByRole('button', { name: 'Kedvenc műsor: Optimal' }));
 
     await user.click(screen.getByRole('button', { name: 'Keresés' }));
-    await user.type(await screen.findByPlaceholderText('Keresés'), 'opti');
+    await user.type(await screen.findByPlaceholderText('Műsor vagy alkotó keresése'), 'opti');
 
     const modal = within(screen.getByRole('dialog'));
     expect(await modal.findByRole('button', { name: 'Kedvenc műsor: Optimal' })).toHaveAttribute(
@@ -1356,7 +1356,7 @@ describe('searching for a show', () => {
 
     await user.click(screen.getByRole('button', { name: 'Keresés' }));
 
-    expect(await screen.findByPlaceholderText('Keresés')).toHaveValue('');
+    expect(await screen.findByPlaceholderText('Műsor vagy alkotó keresése')).toHaveValue('');
   });
 
   test('a space typed in the phrase is a space, not play or pause', async () => {
@@ -1366,9 +1366,12 @@ describe('searching for a show', () => {
     act(() => audio.startPlaying());
     await user.click(screen.getByRole('button', { name: 'Keresés' }));
 
-    await user.type(await screen.findByPlaceholderText('Keresés'), 'radio africa');
+    await user.type(
+      await screen.findByPlaceholderText('Műsor vagy alkotó keresése'),
+      'radio africa',
+    );
 
-    expect(screen.getByPlaceholderText('Keresés')).toHaveValue('radio africa');
+    expect(screen.getByPlaceholderText('Műsor vagy alkotó keresése')).toHaveValue('radio africa');
     expect(audio.pause).not.toHaveBeenCalled();
   });
 
@@ -1384,7 +1387,7 @@ describe('searching for a show', () => {
     expect(alert).toHaveTextContent('Nem sikerült betölteni a műsorokat.');
 
     await user.click(within(alert).getByRole('button', { name: 'Újra' }));
-    await user.type(modal.getByPlaceholderText('Keresés'), 'mana');
+    await user.type(modal.getByPlaceholderText('Műsor vagy alkotó keresése'), 'mana');
 
     expect(await modal.findByRole('button', { name: 'Kedvenc műsor: Mana Mana' })).toBeVisible();
   });
@@ -1537,7 +1540,7 @@ describe('the settings drawer', () => {
       await user.click(screen.getByRole('button', { name: 'Search' }));
 
       const modal = within(await screen.findByRole('dialog', { name: 'Search shows' }));
-      expect(modal.getByPlaceholderText('Search')).toHaveFocus();
+      expect(modal.getByPlaceholderText('Search shows or creators')).toHaveFocus();
       expect(await modal.findByText('Enter at least two characters.')).toBeVisible();
     });
 
@@ -1768,11 +1771,7 @@ describe('show archive', () => {
     expect(
       await within(dialog).findByRole('button', { name: /^Lejátszás: Mana Mana.*1213/ }),
     ).toBeVisible();
-    const type = within(dialog).getByText('zene');
-    expect(type.parentElement?.previousElementSibling).toBe(
-      within(dialog).getByRole('heading', { name: 'Mana Mana' }),
-    );
-    expect(within(dialog).getAllByText('zene')).toHaveLength(1);
+    expect(within(dialog).queryByText('zene')).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Bezárás' }));
     expect(window.location.pathname).toBe('/');
   });

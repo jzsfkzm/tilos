@@ -11,6 +11,11 @@ export function markFinished(key: string): void {
   if (!finished.includes(key)) finishedStore.set([...finished, key]);
 }
 
+export function clearFinished(key: string): void {
+  const finished = finishedStore.get();
+  if (finished.includes(key)) finishedStore.set(finished.filter((item) => item !== key));
+}
+
 export function useFinished(): string[] {
   return useSyncExternalStore(finishedStore.subscribe, finishedStore.get);
 }

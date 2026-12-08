@@ -3,7 +3,6 @@ import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
@@ -241,7 +240,7 @@ function SearchHit({
       <ListItemButton
         component="a"
         href={`/show/${encodeURIComponent(show.alias)}`}
-        sx={{ minWidth: 0, flex: 1, pt: 0, pb: 1, pr: 1 }}
+        sx={{ minWidth: 0, flex: 1, py: 1.5, pl: '64px', pr: '56px' }}
         onClick={(event) => {
           if (
             event.metaKey ||
@@ -258,32 +257,17 @@ function SearchHit({
       >
         <ListItemText
           sx={{ minWidth: 0, my: 0 }}
-          primary={
-            <Box
-              component="span"
-              sx={{ display: 'flex', alignItems: 'center', height: 48, pl: 5, pr: 12 }}
-            >
-              <Typography component="span" noWrap>
-                {show.name}
-              </Typography>
-              {show.type && (
-                <Chip
-                  label={show.type === 'MUSIC' ? t.music : t.speech}
-                  size="small"
-                  variant="outlined"
-                  sx={{ ml: 1, flexShrink: 0 }}
-                />
-              )}
-            </Box>
-          }
+          primary={show.name}
           secondary={
             episodes.isPending && episodes.isFetching
               ? t.loading
-              : [note, show.description].filter(Boolean).join(' · ')
+              : [note, show.type && (show.type === 'MUSIC' ? t.music : t.speech), show.description]
+                  .filter(Boolean)
+                  .join(' · ')
           }
           slotProps={{
-            primary: { component: 'div' },
-            secondary: { sx: { overflowWrap: 'anywhere' } },
+            primary: { component: 'div', sx: { fontWeight: 600, overflowWrap: 'anywhere' } },
+            secondary: { sx: { overflowWrap: 'anywhere', mt: 0.5 } },
           }}
         />
       </ListItemButton>

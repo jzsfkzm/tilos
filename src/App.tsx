@@ -14,6 +14,7 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { EpisodeList } from './components/EpisodeList';
+import { EmptyList } from './components/EmptyList';
 import { usePlaylist } from './playlist/playlist';
 import { useNow } from './lib/useNow';
 import { FavoritesView } from './features/favorites/FavoritesView';
@@ -175,7 +176,12 @@ export function App() {
               <SearchRoundedIcon />
             </IconButton>
           </Toolbar>
-          <Tabs value={view} variant="fullWidth" aria-label={t.views}>
+          <Tabs
+            value={view}
+            variant="fullWidth"
+            aria-label={t.views}
+            sx={{ '& .MuiSvgIcon-root': { fontSize: 24 } }}
+          >
             <Tab
               value="feed"
               icon={<RadioRoundedIcon />}
@@ -220,9 +226,7 @@ export function App() {
           ) : playlist.length ? (
             <EpisodeList episodes={playlist} now={now} ordered showType={false} />
           ) : (
-            <Typography color="text.secondary" sx={{ p: 4, textAlign: 'center' }}>
-              {t.noPlaylist}
-            </Typography>
+            <EmptyList message={t.noPlaylist} hint={t.playlistHint} />
           )}
         </Container>
       </Box>

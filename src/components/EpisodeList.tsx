@@ -3,7 +3,7 @@ import ListSubheader from '@mui/material/ListSubheader';
 import { useCallback, useMemo } from 'react';
 import type { Episode } from '../api/types';
 import { toggleFavorite, useFavorites } from '../favorites/favorites';
-import { useLanguage } from '../i18n/language';
+import { useLanguage, useMessages } from '../i18n/language';
 import { formatRelativeDate } from '../lib/dates';
 import { findOnAir, groupByDay } from '../lib/episodes';
 import { usePositions } from '../player/positions';
@@ -33,6 +33,7 @@ export function EpisodeList({
   const positions = usePositions();
   const favoriteIds = useMemo(() => new Set(favorites.map((show) => show.id)), [favorites]);
   const language = useLanguage();
+  const t = useMessages();
   const groups = useMemo(() => groupByDay(episodes, now, language), [episodes, now, language]);
 
   const onAirKey = findOnAir(episodes, now)?.key;
@@ -51,6 +52,23 @@ export function EpisodeList({
   if (ordered || archive) {
     return (
       <List disablePadding>
+        {ordered && episodes.length > 0 && (
+          <ListSubheader
+            sx={{
+              bgcolor: 'background.default',
+              color: 'text.primary',
+              fontWeight: 600,
+              fontSize: '15px',
+              lineHeight: '56px',
+              pl: '64px',
+              boxShadow: (theme) =>
+                `inset 0 -1px color-mix(in srgb, ${(theme.vars || theme).palette.text.primary} 30%, ${(theme.vars || theme).palette.background.default})`,
+              zIndex: 3,
+            }}
+          >
+            {t.playlistHeading}
+          </ListSubheader>
+        )}
         {episodes.map((episode) => (
           <EpisodeRow
             key={episode.key}
@@ -85,10 +103,10 @@ export function EpisodeList({
                 fontWeight: 600,
                 fontSize: '15px',
                 lineHeight: '56px',
-                pl: '56px',
+                pl: '64px',
                 boxShadow: (theme) =>
                   `inset 0 -1px color-mix(in srgb, ${(theme.vars || theme).palette.text.primary} 30%, ${(theme.vars || theme).palette.background.default})`,
-                zIndex: 2,
+                zIndex: 3,
               }}
             >
               {group.label}

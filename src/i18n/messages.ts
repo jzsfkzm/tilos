@@ -17,7 +17,11 @@ export interface Messages {
   feedTab: string;
   favoritesTab: string;
   playlistTab: string;
+  playlistHeading: string;
   noPlaylist: string;
+  playlistHint: string;
+  favoritesHint: string;
+  browseBroadcasts: string;
   reorderPlaylist: (name: string) => string;
   addPlaylist: (name: string) => string;
   removePlaylist: (name: string) => string;
@@ -109,7 +113,11 @@ const hu: Messages = {
   feedTab: 'Adások',
   favoritesTab: 'Kedvencek',
   playlistTab: 'Lista',
+  playlistHeading: 'Lejátszási lista',
   noPlaylist: 'A lejátszási lista üres.',
+  playlistHint: 'Az adások melletti lista gombbal adhatsz hozzá felvételeket.',
+  favoritesHint: 'Az adások melletti csillaggal jelölheted meg kedvenc műsoraidat.',
+  browseBroadcasts: 'Adások böngészése',
   reorderPlaylist: (name) => `Átrendezés: ${name}. Használd a fel és le nyilakat.`,
   addPlaylist: (name) => `Hozzáadás a lejátszási listához: ${name}`,
   removePlaylist: (name) => `Eltávolítás a lejátszási listáról: ${name}`,
@@ -152,7 +160,7 @@ const hu: Messages = {
   lastWeek: 'múlt héten',
   twoWeeksAgo: '2 hete',
 
-  noFavorites: 'Még nincs kedvenc műsorod. Az Adások listában a csillaggal jelölheted meg őket.',
+  noFavorites: 'Még nincs kedvenc műsorod.',
   noRecentEpisodes: (days) => `A kedvenc műsoraidnak nem volt adása az elmúlt ${days} napban.`,
 
   searchShows: 'Műsorok keresése',
@@ -192,7 +200,11 @@ const en: Messages = {
   feedTab: 'Broadcasts',
   favoritesTab: 'Favorites',
   playlistTab: 'Playlist',
+  playlistHeading: 'Playlist',
   noPlaylist: 'Your playlist is empty.',
+  playlistHint: 'Use the list button next to a broadcast to add it.',
+  favoritesHint: 'Use the star next to a broadcast to favorite its show.',
+  browseBroadcasts: 'Browse broadcasts',
   reorderPlaylist: (name) => `Reorder: ${name}. Use the up and down arrows.`,
   addPlaylist: (name) => `Add to playlist: ${name}`,
   removePlaylist: (name) => `Remove from playlist: ${name}`,
@@ -235,7 +247,7 @@ const en: Messages = {
   lastWeek: 'last week',
   twoWeeksAgo: '2 weeks ago',
 
-  noFavorites: 'You have no favorite shows yet. Mark them with the star in the Broadcasts list.',
+  noFavorites: 'You have no favorite shows yet.',
   noRecentEpisodes: (days) => `Your favorite shows have not aired in the last ${days} days.`,
 
   searchShows: 'Search shows',

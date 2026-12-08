@@ -1,6 +1,7 @@
 import Typography from '@mui/material/Typography';
 import { useLayoutEffect, useState } from 'react';
 import { EpisodeList } from '../../components/EpisodeList';
+import { EmptyList } from '../../components/EmptyList';
 import { ListFooter } from '../../components/ListFooter';
 import { useFavorites } from '../../favorites/favorites';
 import { useMessages } from '../../i18n/language';
@@ -44,11 +45,7 @@ export function FavoritesView({ days, onLoadMore, onSettled }: FavoritesViewProp
   }, [isBusy, onSettled]);
 
   if (favorites.length === 0) {
-    return (
-      <Typography color="text.secondary" sx={{ p: 4, textAlign: 'center' }}>
-        {t.noFavorites}
-      </Typography>
-    );
+    return <EmptyList message={t.noFavorites} hint={t.favoritesHint} />;
   }
 
   return (

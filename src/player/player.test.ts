@@ -39,6 +39,16 @@ describe('playing an episode', () => {
     expect(positionsStore.get()[manaMana.key]).toBeUndefined();
   });
 
+  test('clears only the restarted episode from finished recordings when playback starts', () => {
+    const { audio, player } = setup();
+    finishedStore.set([manaMana.key, optimal.key]);
+    player.playEpisode(manaMana);
+    expect(finishedStore.get()).toContain(manaMana.key);
+    audio.startPlaying();
+    expect(finishedStore.get()).toEqual([optimal.key]);
+    finishedStore.set([]);
+  });
+
   test('loads its recording and reports loading until sound starts', () => {
     const { audio, player } = setup();
 

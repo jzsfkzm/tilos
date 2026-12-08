@@ -2,13 +2,11 @@ import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import CircularProgress from '@mui/material/CircularProgress';
-import DragIndicatorRoundedIcon from '@mui/icons-material/DragIndicatorRounded';
-import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import PlaylistAddRoundedIcon from '@mui/icons-material/PlaylistAddRounded';
 import PlaylistRemoveRoundedIcon from '@mui/icons-material/PlaylistRemoveRounded';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
-import Chip from '@mui/material/Chip';
+import SvgIcon from '@mui/material/SvgIcon';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
@@ -23,9 +21,21 @@ import type { PlayerStatus } from '../player/player';
 import { movePlaylistItem, playlistStore, togglePlaylist, usePlaylist } from '../playlist/playlist';
 import { navigateToShow } from '../view';
 import { FavoriteButton } from './FavoriteButton';
-import { ScrollingTitle } from './ScrollingTitle';
 
 const HEADER_HEIGHT = 48;
+
+function CornerGrip() {
+  return (
+    <SvgIcon viewBox="0 0 24 24" sx={{ fontSize: 18 }}>
+      <circle cx="4" cy="4" r="1.7" />
+      <circle cx="11" cy="4" r="1.7" />
+      <circle cx="4" cy="11" r="1.7" />
+      <circle cx="18" cy="4" r="1.7" />
+      <circle cx="11" cy="11" r="1.7" />
+      <circle cx="4" cy="18" r="1.7" />
+    </SvgIcon>
+  );
+}
 
 export interface EpisodeRowProps {
   episode: Episode;
@@ -87,6 +97,7 @@ export const EpisodeRow = memo(function EpisodeRow({
   const resume = resumeAt === null ? null : formatClock(resumeAt);
   const shown = [occurrenceDate, archiveDate ? null : time, title, unavailable].filter(Boolean);
   // The resume position is a chip on screen, so it is only spelled out for screen readers.
+  const dateAndTime = [occurrenceDate, archiveDate ? null : time].filter(Boolean).join(' · ');
   const spoken = [
     occurrenceDate,
     time,
@@ -133,9 +144,12 @@ export const EpisodeRow = memo(function EpisodeRow({
             touchAction: 'none',
             position: 'absolute',
             left: 0,
-            top: HEADER_HEIGHT / 2,
-            transform: 'translateY(-50%)',
-            zIndex: 1,
+            top: 0,
+            width: 24,
+            height: 24,
+            p: 0,
+            borderRadius: 0,
+            zIndex: 2,
             cursor: ghost ? 'grabbing' : 'grab',
           }}
           onPointerDown={(event) => {
@@ -221,7 +235,7 @@ export const EpisodeRow = memo(function EpisodeRow({
             if (target) movePlaylistItem(episode.key, target.key);
           }}
         >
-          <DragIndicatorRoundedIcon />
+          <CornerGrip />
         </IconButton>
       )}
       {ghost &&
@@ -245,7 +259,7 @@ export const EpisodeRow = memo(function EpisodeRow({
               gap: 1,
             }}
           >
-            <DragIndicatorRoundedIcon color="action" />
+            <CornerGrip />
             <ListItemText
               sx={{ minWidth: 0 }}
               primary={show.name}
@@ -262,10 +276,19 @@ export const EpisodeRow = memo(function EpisodeRow({
         onClick={() => onPlay(episode, isOnAir, playback !== null)}
         sx={{
           position: 'absolute',
-          left: reorder ? 40 : 0,
-          top: HEADER_HEIGHT / 2,
+          left: 8,
+          top: '50%',
           transform: 'translateY(-50%)',
           zIndex: 1,
+          width: 48,
+          height: 48,
+          '& svg': {
+            border: '1px solid',
+            borderColor: 'text.secondary',
+            borderRadius: '50%',
+            p: '5px',
+            boxSizing: 'content-box',
+          },
         }}
       >
         {playback === 'loading' ? (
@@ -299,57 +322,58 @@ export const EpisodeRow = memo(function EpisodeRow({
         sx={{
           minWidth: 0,
           flex: 1,
-          pt: 0,
-          pb: archiveDate === undefined ? 1 : 0,
-          pr: 1,
+          py: 1.5,
+          pl: '64px',
+          pr: `${(isOnAir ? 0 : 48) + (showFavorite ? 48 : 0) + 8}px`,
           '&.Mui-selected': { backgroundColor: 'transparent' },
           '&:hover, &.Mui-selected:hover': { backgroundColor: 'transparent' },
         }}
       >
         <ListItemText
           sx={{ minWidth: 0, my: 0 }}
-          primary={
-            <Box
-              component="span"
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                minWidth: 0,
-                height: HEADER_HEIGHT,
-                pl: reorder ? 10 : 5,
-                pr: (isOnAir ? 0 : 6) + (showFavorite ? 6 : 0),
-              }}
-            >
-              <ScrollingTitle title={archiveDate ?? show.name} />
+          primary={archiveDate ?? show.name}
+          secondary={
+            <>
+              {isOnAir && (
+                <Box component="span" sx={{ color: 'error.main', fontWeight: 600, mr: 1 }}>
+                  {t.liveStream}
+                </Box>
+              )}
+              {dateAndTime}
+              {finished && (
+                <>
+                  {dateAndTime && ' · '}
+                  <Box component="span" sx={{ color: 'success.main' }}>
+                    {t.finished}
+                  </Box>
+                </>
+              )}
               {resume && (
-                <Chip
-                  icon={<HistoryRoundedIcon />}
-                  label={resume}
-                  size="small"
-                  color="primary"
-                  variant="outlined"
-                  sx={{ ml: 1, fontVariantNumeric: 'tabular-nums' }}
-                />
+                <>
+                  {(dateAndTime || finished) && ' · '}
+                  <Box component="span" sx={{ color: 'primary.main' }}>
+                    {t.resumeAt('')}
+                    <span>{resume}</span>
+                  </Box>
+                </>
               )}
-              {isOnAir ? (
-                <Chip label={t.liveBadge} size="small" color="error" sx={{ ml: 1 }} />
-              ) : (
-                showType &&
-                show.type && (
-                  <Chip
-                    label={show.type === 'MUSIC' ? t.music : t.speech}
-                    size="small"
-                    variant="outlined"
-                    sx={{ ml: 1, flexShrink: 0 }}
-                  />
-                )
+              {[title, unavailable]
+                .filter(Boolean)
+                .map(
+                  (text, index) =>
+                    `${dateAndTime || finished || resume || index ? ' · ' : ''}${text}`,
+                )}
+              {!isOnAir && showType && show.type && (
+                <>
+                  {' '}
+                  · <span>{show.type === 'MUSIC' ? t.music : t.speech}</span>
+                </>
               )}
-            </Box>
+            </>
           }
-          secondary={shown.join(' · ')}
           slotProps={{
-            primary: { component: 'div' },
-            secondary: { sx: { overflowWrap: 'anywhere' } },
+            primary: { sx: { fontWeight: 600, overflowWrap: 'anywhere' } },
+            secondary: { component: 'div', sx: { overflowWrap: 'anywhere', mt: 0.5 } },
           }}
         />
       </ListItemButton>
@@ -360,9 +384,11 @@ export const EpisodeRow = memo(function EpisodeRow({
           height: HEADER_HEIGHT,
           position: 'absolute',
           right: 0,
-          top: 0,
+          top: '50%',
+          transform: 'translateY(-50%)',
           zIndex: 1,
-          pr: showFavorite ? 2 : 1,
+          '& .MuiIconButton-root': { width: 48, height: 48 },
+          '& .MuiSvgIcon-root': { fontSize: 20 },
         }}
       >
         {!isOnAir && (
@@ -380,7 +406,12 @@ export const EpisodeRow = memo(function EpisodeRow({
           </IconButton>
         )}
         {showFavorite && (
-          <FavoriteButton show={show} isFavorite={isFavorite} onToggle={onToggleFavorite} />
+          <FavoriteButton
+            edge={false}
+            show={show}
+            isFavorite={isFavorite}
+            onToggle={onToggleFavorite}
+          />
         )}
       </Box>
     </ListItem>

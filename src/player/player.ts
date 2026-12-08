@@ -1,4 +1,4 @@
-import { markFinished } from './finished';
+import { clearFinished, markFinished } from './finished';
 import type { Episode } from '../api/types';
 import { currentMessages } from '../i18n/language';
 import type { PersistentStore } from '../lib/persistentStore';
@@ -282,7 +282,9 @@ export class Player {
   };
 
   private readonly onPlaying = (): void => {
-    if (this.state.track) this.setStatus('playing');
+    const { track } = this.state;
+    if (track?.kind === 'episode') clearFinished(track.episode.key);
+    if (track) this.setStatus('playing');
   };
 
   private readonly onWaiting = (): void => {

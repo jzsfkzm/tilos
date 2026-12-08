@@ -1,3 +1,4 @@
+import { markFinished } from './finished';
 import type { Episode } from '../api/types';
 import { currentMessages } from '../i18n/language';
 import type { PersistentStore } from '../lib/persistentStore';
@@ -302,6 +303,7 @@ export class Player {
     this.setStatus('paused');
     const track = this.state.track;
     if (track.kind === 'episode') {
+      markFinished(track.episode.key);
       this.positions.set(withoutPosition(this.positions.get(), track.episode.key));
       this.lastSavedSecond = 0;
     }

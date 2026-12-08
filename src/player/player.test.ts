@@ -4,6 +4,7 @@ import { createTestPlayer as setup } from '../test/testPlayer';
 import { lastPlayedStore } from './lastPlayed';
 import { liveStreamStore } from './liveStreams';
 import { positionsStore } from './positions';
+import { finishedStore } from './finished';
 
 const LIVE_256 = 'https://stream.tilos.hu/tilos';
 const LIVE_128 = 'https://stream.tilos.hu/tilos_128.mp3';
@@ -21,6 +22,7 @@ test('nothing is loaded to begin with', () => {
 describe('playing an episode', () => {
   test('ends at the broadcast boundary even when the archive continues', () => {
     const { audio, player } = setup();
+    finishedStore.set([]);
     const ended = jest.fn(() => player.playEpisode(optimal));
     player.subscribeEnded(ended);
     player.playEpisode(manaMana);
@@ -32,6 +34,7 @@ describe('playing an episode', () => {
     audio.advanceTo(5400);
     expect(ended).toHaveBeenCalledTimes(1);
     expect(ended).toHaveBeenCalledWith(manaMana);
+    expect(finishedStore.get()).toContain(manaMana.key);
     expect(audio.element.src).toBe(optimal.audioUrl);
     expect(positionsStore.get()[manaMana.key]).toBeUndefined();
   });

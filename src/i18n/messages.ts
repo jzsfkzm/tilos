@@ -45,6 +45,7 @@ export interface Messages {
   // Episode rows
   listenLive: string;
   recordingNotYet: string;
+  finished: string;
   resumeAt: (clock: string) => string;
   music: string;
   speech: string;
@@ -131,6 +132,7 @@ const hu: Messages = {
 
   listenLive: 'Élő adás hallgatása',
   recordingNotYet: 'a felvétel még nem érhető el',
+  finished: 'meghallgatva',
   resumeAt: (clock) => `folytatás: ${clock}`,
   music: 'zene',
   speech: 'szöveg',
@@ -213,6 +215,7 @@ const en: Messages = {
 
   listenLive: 'Listen live',
   recordingNotYet: 'the recording is not available yet',
+  finished: 'finished',
   resumeAt: (clock) => `resume at ${clock}`,
   music: 'music',
   speech: 'talk',

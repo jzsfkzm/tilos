@@ -1,3 +1,4 @@
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -17,6 +18,7 @@ import type { Episode } from '../api/types';
 import type { FavoriteShow } from '../favorites/favorites';
 import { useMessages } from '../i18n/language';
 import { formatClock, formatTimeRange } from '../lib/dates';
+import { useFinished } from '../player/finished';
 import type { PlayerStatus } from '../player/player';
 import { movePlaylistItem, playlistStore, togglePlaylist, usePlaylist } from '../playlist/playlist';
 import { navigateToShow } from '../view';
@@ -64,6 +66,7 @@ export const EpisodeRow = memo(function EpisodeRow({
   onToggleFavorite,
 }: EpisodeRowProps) {
   const t = useMessages();
+  const finished = useFinished().includes(episode.key) && !isOnAir;
   const playlist = usePlaylist();
   const [ghost, setGhost] = useState<{
     left: number;
@@ -84,9 +87,14 @@ export const EpisodeRow = memo(function EpisodeRow({
   const resume = resumeAt === null ? null : formatClock(resumeAt);
   const shown = [occurrenceDate, archiveDate ? null : time, title, unavailable].filter(Boolean);
   // The resume position is a chip on screen, so it is only spelled out for screen readers.
-  const spoken = [occurrenceDate, time, title, resume && t.resumeAt(resume), unavailable].filter(
-    Boolean,
-  );
+  const spoken = [
+    occurrenceDate,
+    time,
+    title,
+    finished && t.finished,
+    resume && t.resumeAt(resume),
+    unavailable,
+  ].filter(Boolean);
 
   return (
     <ListItem
@@ -264,6 +272,8 @@ export const EpisodeRow = memo(function EpisodeRow({
           <CircularProgress size={24} />
         ) : isActive ? (
           <PauseRoundedIcon />
+        ) : finished ? (
+          <CheckCircleRoundedIcon color="success" />
         ) : (
           <PlayArrowRoundedIcon />
         )}

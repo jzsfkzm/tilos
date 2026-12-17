@@ -182,6 +182,7 @@ export class Player {
     if (this.state.track?.kind !== 'episode') return;
     const target = Math.min(Math.max(seconds, 0), this.progress.duration ?? Infinity);
     this.audio.currentTime = target;
+    if (this.pendingStart !== null) this.pendingStart = target;
     // Shown at once; the element confirms with a timeupdate when the seek lands.
     this.setProgress({ ...this.progress, currentTime: target });
   };
@@ -282,6 +283,7 @@ export class Player {
   };
 
   private readonly onPlaying = (): void => {
+    this.pendingStart = null;
     const { track } = this.state;
     if (track?.kind === 'episode') clearFinished(track.episode.key);
     if (track) this.setStatus('playing');
@@ -322,6 +324,8 @@ export class Player {
   };
 
   private readonly onTimeUpdate = (): void => {
+    // The element may briefly report zero before the pending seek can be applied.
+    if (this.pendingStart !== null) return;
     const { currentTime } = this.audio;
     this.setProgress({ ...this.progress, currentTime });
     const { track } = this.state;

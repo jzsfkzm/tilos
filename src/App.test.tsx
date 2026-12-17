@@ -1,5 +1,7 @@
 import { exportSettings } from './features/settings/portableSettings';
 import { favoritesStore } from './favorites/favorites';
+import { lastPlayedStore } from './player/lastPlayed';
+import { positionsStore } from './player/positions';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { page } from './lib/page';
 import { budapest, makeCatalogueShow, makeEpisode, makeShow, NOW } from './test/fixtures';
@@ -242,6 +244,28 @@ describe('the player bar', () => {
 
     expect(audio.element.currentTime).toBe(3000);
     expect(bar.getByText('50:00')).toBeVisible();
+  });
+
+  test('shows the saved resume point on the slider before the recording loads', () => {
+    mockApi(EPISODES);
+    positionsStore.set({ [manaMana.key]: { seconds: 1800, savedAt: 1 } });
+    lastPlayedStore.set({
+      track: { kind: 'episode', episode: manaMana, url: manaMana.audioUrl! },
+      playing: false,
+    });
+
+    const { audio } = renderApp();
+    const slider = screen.getByRole('slider', { name: 'Pozíció' });
+    expect(slider).toBeDisabled();
+    expect(slider).toHaveValue('1800');
+    expect(slider).toHaveAttribute('max', '5400');
+    expect(within(playerBar()!).getByText('30:00')).toBeVisible();
+
+    act(() => {
+      audio.reportDuration(5000);
+    });
+    expect(slider).toHaveAttribute('max', '5000');
+    expect(slider).toHaveValue('1800');
   });
 
   test('skips back 10 and forward 30 seconds', async () => {

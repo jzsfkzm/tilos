@@ -513,6 +513,7 @@ describe('remembering where each episode was left', () => {
     audio.element.dispatchEvent(new Event('timeupdate'));
 
     expect(savedSeconds(manaMana)).toBe(300);
+    expect(player.getProgress().currentTime).toBe(300);
   });
 
   test('sets the start position again if the browser dropped it while loading', () => {

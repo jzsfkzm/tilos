@@ -157,7 +157,7 @@ export function PlayerBar({
             <Chip label={t.liveBadge} size="small" color="error" sx={{ mr: 1 }} />
           )}
         </Box>
-        {isEpisode && <SeekBar />}
+        {track.kind === 'episode' && <SeekBar episode={track.episode} />}
       </Container>
     </Paper>
   );
@@ -193,12 +193,14 @@ function useDescription(track: Track | null): Description {
 }
 
 /** Position slider for a recording. It seeks once on release, not on every step of a drag. */
-function SeekBar() {
+function SeekBar({ episode }: { episode: Episode }) {
   const t = useMessages();
   const player = usePlayer();
   const { currentTime, duration } = usePlayerProgress();
   const [dragTime, setDragTime] = useState<number | null>(null);
   const shownTime = dragTime ?? currentTime;
+  const scheduledLength = (episode.plannedTo - episode.plannedFrom) / 1000;
+  const sliderMax = duration ?? Math.max(scheduledLength, shownTime, 0);
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1 }}>
@@ -209,8 +211,8 @@ function SeekBar() {
         size="small"
         aria-label={t.position}
         min={0}
-        max={duration ?? 0}
-        value={Math.min(shownTime, duration ?? 0)}
+        max={sliderMax}
+        value={Math.min(shownTime, sliderMax)}
         disabled={duration === null}
         getAriaValueText={formatClock}
         onChange={(_, value) => setDragTime(value)}

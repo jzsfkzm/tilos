@@ -48,6 +48,7 @@ export interface EpisodeRowProps {
   isFavorite: boolean;
   reorder?: boolean;
   archiveDate?: string;
+  playlistDate?: string;
   occurrenceDate?: string;
   onNavigate?: () => void;
   showFavorite?: boolean;
@@ -68,6 +69,7 @@ export const EpisodeRow = memo(function EpisodeRow({
   isFavorite,
   reorder,
   archiveDate,
+  playlistDate,
   occurrenceDate,
   onNavigate,
   showFavorite = true,
@@ -88,7 +90,8 @@ export const EpisodeRow = memo(function EpisodeRow({
   useEffect(() => () => stopDrag.current?.(), []);
   const inPlaylist = playlist.some((item) => item.key === episode.key);
   const { show, title } = episode;
-  const time = archiveDate ?? formatTimeRange(episode.plannedFrom, episode.plannedTo);
+  const time =
+    archiveDate ?? playlistDate ?? formatTimeRange(episode.plannedFrom, episode.plannedTo);
   const isPlayable = isOnAir || episode.audioUrl !== null;
 
   const isActive = playback === 'playing' || playback === 'loading';

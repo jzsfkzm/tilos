@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 import type { Episode } from '../api/types';
 import { toggleFavorite, useFavorites } from '../favorites/favorites';
 import { useLanguage, useMessages } from '../i18n/language';
-import { formatRelativeDate } from '../lib/dates';
+import { formatDate, formatRelativeDate } from '../lib/dates';
 import { findOnAir, groupByDay } from '../lib/episodes';
 import { usePositions } from '../player/positions';
 import { usePlayer, usePlayerState } from '../player/usePlayer';
@@ -76,6 +76,7 @@ export function EpisodeList({
             reorder={ordered}
             showFavorite={!archive}
             showType={showType}
+            playlistDate={ordered ? formatDate(episode.plannedFrom, language) : undefined}
             archiveDate={
               archive ? formatRelativeDate(episode.plannedFrom, now, language) : undefined
             }

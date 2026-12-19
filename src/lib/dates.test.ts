@@ -2,6 +2,7 @@ import {
   dayKey,
   formatClock,
   formatDate,
+  formatPlaylistDate,
   formatRelativeDate,
   formatDay,
   formatShortDateTime,
@@ -113,6 +114,16 @@ test('formatDate uses the Budapest calendar date and interface language', () => 
   const time = Date.UTC(2026, 11, 3, 23, 30);
   expect(formatDate(time, 'hu')).toBe('2026. 12. 04.');
   expect(formatDate(time, 'en')).toBe('04/12/2026');
+});
+
+test('playlist dates omit the year only in the current Budapest calendar year', () => {
+  const now = Date.UTC(2026, 11, 31, 23, 30); // Already 2027 in Budapest.
+  const sameYear = Date.UTC(2027, 0, 4, 12);
+  const previousYear = Date.UTC(2026, 11, 31, 12);
+  expect(formatPlaylistDate(sameYear, now, 'hu')).toBe('01. 04.');
+  expect(formatPlaylistDate(sameYear, now, 'en')).toBe('04/01');
+  expect(formatPlaylistDate(previousYear, now, 'hu')).toBe('2026. 12. 31.');
+  expect(formatPlaylistDate(previousYear, now, 'en')).toBe('31/12/2026');
 });
 
 describe('formatRelativeDate', () => {

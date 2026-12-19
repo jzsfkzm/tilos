@@ -42,6 +42,11 @@ function dateFormats(locale: string) {
       month: '2-digit',
       day: '2-digit',
     }),
+    monthDay: new Intl.DateTimeFormat(locale, {
+      timeZone: TIME_ZONE,
+      month: '2-digit',
+      day: '2-digit',
+    }),
     shortDateTime: new Intl.DateTimeFormat(locale, {
       timeZone: TIME_ZONE,
       month: 'short',
@@ -69,6 +74,13 @@ export function formatTimeRange(from: number, to: number): string {
 /** Calendar date of a broadcast, in the chosen language and Budapest time. */
 export function formatDate(ms: number, language: Language): string {
   return FORMATS[language].date.format(ms);
+}
+
+/** Playlist date, including the year only when it differs from the current Budapest year. */
+export function formatPlaylistDate(ms: number, now: number, language: Language): string {
+  return dayKey(ms).slice(0, 4) === dayKey(now).slice(0, 4)
+    ? FORMATS[language].monthDay.format(ms)
+    : formatDate(ms, language);
 }
 
 /** Recent broadcast dates in Budapest calendar days; older dates remain unambiguous. */

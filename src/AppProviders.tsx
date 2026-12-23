@@ -22,8 +22,10 @@ export function AppProviders({ player, queryClient, children }: AppProvidersProp
         const items = playlistStore.get();
         const index = items.findIndex((item) => item.key === episode.key);
         if (index < 0) return;
-        const next = items[index + 1];
+        // Continue through the remaining queue even if playback began on its last row.
+        const next = items[index + 1] ?? items[0];
         playlistStore.set(items.filter((item) => item.key !== episode.key));
+        if (next?.key === episode.key) return;
         if (next?.audioUrl) player.playEpisode(next);
         else if (next) {
           // A broadcast queued before its recording was published may have one now.

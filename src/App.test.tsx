@@ -1684,6 +1684,28 @@ test('queues broadcasts in order and advances when one finishes', async () => {
   expect(screen.getByText('A lejátszási lista üres.')).toBeInTheDocument();
 });
 
+test('continues with the first queued broadcast after finishing the last row', async () => {
+  mockApi(EPISODES);
+  const { audio, user } = renderApp();
+  await user.click(
+    await screen.findByRole('button', { name: 'Hozzáadás a lejátszási listához: Mana Mana' }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Hozzáadás a lejátszási listához: Optimal' }),
+  );
+  await user.click(screen.getByRole('tab', { name: 'Lista' }));
+  await user.click(screen.getByRole('button', { name: /^Lejátszás: Optimal/ }));
+
+  act(() => {
+    audio.startPlaying();
+    audio.finish();
+  });
+
+  expect(audio.element.src).toBe(manaMana.audioUrl);
+  expect(audio.play).toHaveBeenCalledTimes(2);
+  expect(rowNames().map((name) => name?.split(',')[0])).toEqual(['Szünet: Mana Mana']);
+});
+
 test('moves playlist rows aside during a drag', async () => {
   mockApi(EPISODES);
   const { user } = renderApp();

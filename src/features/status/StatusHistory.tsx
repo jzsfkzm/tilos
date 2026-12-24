@@ -249,6 +249,7 @@ function StatusChart({ data }: { data: Sample[] }) {
                     y={22 + row * 28}
                     width={column}
                     height={22}
+                    shapeRendering="crispEdges"
                     fill={
                       !result
                         ? theme.palette.grey[500]
@@ -366,6 +367,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
                       y={22 + row * 28}
                       width={column}
                       height={22}
+                      shapeRendering="crispEdges"
                       fill={counts?.total ? theme.palette.error.main : theme.palette.grey[500]}
                     />
                     {successHeight > 0 && (
@@ -374,6 +376,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
                         y={22 + row * 28}
                         width={column}
                         height={successHeight}
+                        shapeRendering="crispEdges"
                         fill={theme.palette.success.main}
                       />
                     )}

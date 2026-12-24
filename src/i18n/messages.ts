@@ -123,6 +123,7 @@ export interface Messages {
   statusSummary: (target: string, success: number, failed: number, missing: number) => string;
   statusMonth: string;
   statusMonthDescription: string;
+  statusWeek: (week: number) => string;
   statusMonthSummary: (target: string, success: number, total: number, missing: number) => string;
   statusHourCounts: (time: string, success: number, total: number) => string;
 }
@@ -148,6 +149,7 @@ const hu: Messages = {
   statusSummary: (target, success, failed, missing) =>
     `${target}: ${success} sikeres, ${failed} sikertelen, ${missing} hiányzó perc`,
   statusMonth: 'Elmúlt 30 nap',
+  statusWeek: (week) => `${week}. hét`,
   statusMonthDescription:
     'Óránként a sikeres ellenőrzések aránya zöld, a sikerteleneké piros. Szürke: nincs adat.',
   statusMonthSummary: (target, success, total, missing) =>
@@ -259,6 +261,7 @@ const en: Messages = {
   statusSummary: (target, success, failed, missing) =>
     `${target}: ${success} successful, ${failed} failed, ${missing} missing minutes`,
   statusMonth: 'Last 30 days',
+  statusWeek: (week) => `Week ${week}`,
   statusMonthDescription:
     'Each hour shows successful checks in green and failed checks in red. Gray means no data.',
   statusMonthSummary: (target, success, total, missing) =>

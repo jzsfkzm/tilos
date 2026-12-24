@@ -94,6 +94,13 @@ function isHour(value: unknown): value is Hour {
   );
 }
 
+function isoWeek(date: Date): number {
+  const day = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7));
+  const yearStart = Date.UTC(day.getUTCFullYear(), 0, 1);
+  return Math.ceil(((day.getTime() - yearStart) / (24 * HOUR) + 1) / 7);
+}
+
 async function getHistory(): Promise<History> {
   const response = await fetch('/tilos-status.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('Status history unavailable');
@@ -207,6 +214,21 @@ function StatusChart({ data }: { data: Sample[] }) {
       >
         {Array.from({ length: MINUTES }, (_, index) => {
           const minute = start + index * MINUTE;
+          return new Date(minute).getMinutes() === 0 ? (
+            <line
+              key={minute}
+              x1={index * column}
+              x2={index * column}
+              y1={18}
+              y2={132}
+              stroke={theme.palette.text.primary}
+              strokeWidth={1}
+              strokeOpacity={0.8}
+            />
+          ) : null;
+        })}
+        {Array.from({ length: MINUTES }, (_, index) => {
+          const minute = start + index * MINUTE;
           const sample = byMinute.get(minute);
           const isHour = new Date(minute).getMinutes() === 0;
           const time = new Date(minute).toLocaleString(language, {
@@ -262,17 +284,6 @@ function StatusChart({ data }: { data: Sample[] }) {
                   </rect>
                 );
               })}
-              {isHour && (
-                <line
-                  x1={index * column}
-                  x2={index * column}
-                  y1={18}
-                  y2={132}
-                  stroke={theme.palette.text.primary}
-                  strokeWidth={1.5}
-                  strokeOpacity={0.45}
-                />
-              )}
             </g>
           );
         })}
@@ -290,9 +301,18 @@ function MonthlyChart({ data }: { data: Hour[] }) {
   const { ref, width } = useChartWidth();
   const hours = 30 * 24;
   const column = width / hours;
-  const labelStep = Math.max(1, Math.ceil(48 / (24 * column)));
   const end = Math.floor(now / HOUR) * HOUR + HOUR;
   const start = end - hours * HOUR;
+  const monday = new Date(start);
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const weeks: { start: number; end: number; number: number }[] = [];
+  while (monday.getTime() < end) {
+    const weekStart = monday.getTime();
+    const number = isoWeek(monday);
+    monday.setDate(monday.getDate() + 7);
+    weeks.push({ start: weekStart, end: monday.getTime(), number });
+  }
   const byHour = new Map(
     data.filter((hour) => hour.time >= start && hour.time < end).map((hour) => [hour.time, hour]),
   );
@@ -330,29 +350,47 @@ function MonthlyChart({ data }: { data: Hour[] }) {
         {Array.from({ length: hours }, (_, index) => {
           const hour = start + index * HOUR;
           const date = new Date(hour);
+          return date.getDay() === 1 && date.getHours() === 0 ? (
+            <line
+              key={hour}
+              x1={index * column}
+              x2={index * column}
+              y1={18}
+              y2={132}
+              stroke={theme.palette.text.primary}
+              strokeWidth={1}
+              strokeOpacity={0.8}
+            />
+          ) : null;
+        })}
+        {weeks.map((week) => {
+          const left = Math.max(start, week.start);
+          const right = Math.min(end, week.end);
+          const blockWidth = ((right - left) / (hours * HOUR)) * width;
+          return blockWidth >= 40 ? (
+            <text
+              key={week.start}
+              x={(((left + right) / 2 - start) / (hours * HOUR)) * width}
+              y={14}
+              textAnchor="middle"
+              fill="currentColor"
+              fontSize="11"
+            >
+              {t.statusWeek(week.number)}
+            </text>
+          ) : null;
+        })}
+        {Array.from({ length: hours }, (_, index) => {
+          const hour = start + index * HOUR;
+          const date = new Date(hour);
           const time = date.toLocaleString(language, {
             month: 'short',
             day: 'numeric',
             hour: '2-digit',
             minute: '2-digit',
           });
-          const dayMarker = date.getHours() === 0;
           return (
             <g key={hour}>
-              {date.getHours() === 12 &&
-                Math.floor(hour / (24 * HOUR)) % labelStep === 0 &&
-                index * column >= 24 &&
-                index * column <= width - 24 && (
-                  <text
-                    x={index * column}
-                    y={14}
-                    textAnchor="middle"
-                    fill="currentColor"
-                    fontSize="11"
-                  >
-                    {date.toLocaleDateString(language, { month: 'short', day: 'numeric' })}
-                  </text>
-                )}
               {TARGETS.map((target, row) => {
                 const counts = byHour.get(hour)?.[target];
                 const successHeight = counts?.total ? (22 * counts.success) / counts.total : 0;
@@ -383,17 +421,6 @@ function MonthlyChart({ data }: { data: Hour[] }) {
                   </g>
                 );
               })}
-              {dayMarker && (
-                <line
-                  x1={index * column}
-                  x2={index * column}
-                  y1={18}
-                  y2={132}
-                  stroke={theme.palette.text.primary}
-                  strokeWidth={0.5}
-                  strokeOpacity={0.45}
-                />
-              )}
             </g>
           );
         })}

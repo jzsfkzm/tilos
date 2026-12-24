@@ -74,6 +74,7 @@ test('shows each minute separately, including failures and missing checks', asyn
 
 test('shows hourly success proportions and missing hours for the month', async () => {
   const now = Date.now();
+  jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
   const hour = Math.floor(now / 3_600_000) * 3_600_000;
   globalThis.fetch = jest.fn().mockResolvedValue({
     ok: true,
@@ -112,6 +113,19 @@ test('shows hourly success proportions and missing hours for the month', async (
   ).toBeInTheDocument();
   const chart = container.querySelectorAll('svg')[1];
   expect(chart).toHaveAttribute('width', '100%');
+  const end = Math.floor(now / 3_600_000) * 3_600_000 + 3_600_000;
+  const start = end - 30 * 24 * 3_600_000;
+  const lines = [...chart.querySelectorAll('line')];
+  expect(lines.length).toBeGreaterThanOrEqual(4);
+  for (const line of lines) {
+    const date = new Date(start + (Number(line.getAttribute('x1')) / 200) * (end - start));
+    expect(date.getDay()).toBe(1);
+    expect(date.getHours()).toBe(0);
+    expect(line).toHaveAttribute('stroke-width', '1');
+  }
+  expect(
+    [...chart.querySelectorAll('text')].some((text) => /\d+\. hét/.test(text.textContent ?? '')),
+  ).toBe(true);
   expect(
     [...chart.querySelectorAll('title')].some((title) => title.textContent?.includes('45/60')),
   ).toBe(true);

@@ -130,7 +130,7 @@ export interface Messages {
 
 const hu: Messages = {
   settings: 'Beállítások',
-  statusHistory: 'A Tilos elérhetősége',
+  statusHistory: 'A Tilos rendelkezésre állása',
   statusWebsite: 'Weboldal',
   statusApi: 'API',
   statusArchive: 'Archívum',

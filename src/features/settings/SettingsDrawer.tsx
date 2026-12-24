@@ -23,6 +23,7 @@ import { usePlayer } from '../../player/usePlayer';
 import { applySettings, decodeSettings, exportSettings, type Mode } from './portableSettings';
 import { languageStore, useLanguage, useMessages } from '../../i18n/language';
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from '../../i18n/messages';
+import { StatusHistory } from '../status/StatusHistory';
 
 interface SettingsDrawerProps {
   open: boolean;
@@ -137,6 +138,8 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         </IconButton>
       </Box>
       {open && <PortableSettings mode={mode ?? 'system'} setMode={setMode} />}
+      <SectionLabel id="settings-status">{t.statusHistory}</SectionLabel>
+      {open && <StatusHistory />}
       <Typography
         variant="caption"
         color="text.secondary"

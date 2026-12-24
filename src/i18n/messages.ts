@@ -105,10 +105,32 @@ export interface Messages {
   importSettings: string;
   settingsImported: string;
   invalidSettings: string;
+  statusHistory: string;
+  statusWebsite: string;
+  statusApi: string;
+  statusDescription: string;
+  statusUnavailable: string;
+  statusMinute: (time: string, status: string) => string;
+  statusSuccess: string;
+  statusFailure: string;
+  statusNoData: string;
+  statusSummary: (target: string, success: number, failed: number, missing: number) => string;
 }
 
 const hu: Messages = {
   settings: 'Beállítások',
+  statusHistory: 'Tilos elérhetősége',
+  statusWebsite: 'Weboldal',
+  statusApi: 'API',
+  statusDescription:
+    'Az elmúlt 6 óra percenként. Görgess a korábbi adatokért. Zöld = elérhető, piros = hiba, szürke = nincs adat.',
+  statusUnavailable: 'Az elérhetőségi adatok nem érhetők el.',
+  statusMinute: (time, status) => `${time}: ${status}`,
+  statusSuccess: 'elérhető',
+  statusFailure: 'hiba',
+  statusNoData: 'nincs adat',
+  statusSummary: (target, success, failed, missing) =>
+    `${target}: ${success} sikeres, ${failed} sikertelen, ${missing} hiányzó perc`,
   search: 'Keresés',
   views: 'Nézet',
   feedTab: 'Adások',
@@ -197,6 +219,18 @@ const hu: Messages = {
 
 const en: Messages = {
   settings: 'Settings',
+  statusHistory: 'Tilos availability',
+  statusWebsite: 'Website',
+  statusApi: 'API',
+  statusDescription:
+    'Last 6 hours by minute. Scroll for earlier checks. Green = available, red = failure, gray = no data.',
+  statusUnavailable: 'Availability history is unavailable.',
+  statusMinute: (time, status) => `${time}: ${status}`,
+  statusSuccess: 'available',
+  statusFailure: 'failure',
+  statusNoData: 'no data',
+  statusSummary: (target, success, failed, missing) =>
+    `${target}: ${success} successful, ${failed} failed, ${missing} missing minutes`,
   search: 'Search',
   views: 'View',
   feedTab: 'Broadcasts',

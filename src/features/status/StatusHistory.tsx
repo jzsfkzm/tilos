@@ -411,7 +411,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
                     {successHeight > 0 && (
                       <rect
                         x={index * column}
-                        y={22 + row * 28}
+                        y={22 + row * 28 + 22 - successHeight}
                         width={column}
                         height={successHeight}
                         shapeRendering="crispEdges"

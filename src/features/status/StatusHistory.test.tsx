@@ -129,7 +129,13 @@ test('shows hourly success proportions and missing hours for the month', async (
   expect(
     [...chart.querySelectorAll('title')].some((title) => title.textContent?.includes('45/60')),
   ).toBe(true);
-  expect(
-    [...chart.querySelectorAll('rect')].some((rect) => rect.getAttribute('height') === '16.5'),
-  ).toBe(true);
+  const mixedBar = [...chart.querySelectorAll('title')].find((title) =>
+    title.textContent?.includes('45/60'),
+  )!.parentElement!;
+  const [background, success] = mixedBar.querySelectorAll('rect');
+  expect(success).toHaveAttribute('height', '16.5');
+  expect(Number(success.getAttribute('y'))).toBeGreaterThan(Number(background.getAttribute('y')));
+  expect(Number(success.getAttribute('y')) + Number(success.getAttribute('height'))).toBe(
+    Number(background.getAttribute('y')) + Number(background.getAttribute('height')),
+  );
 });

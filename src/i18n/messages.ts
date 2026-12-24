@@ -109,9 +109,12 @@ export interface Messages {
   statusWebsite: string;
   statusApi: string;
   statusArchive: string;
+  statusStream: string;
   statusDescription: string;
   statusRowsOrder: string;
-  statusLegend: string;
+  statusShortWebsite: string;
+  statusShortArchive: string;
+  statusShortStream: string;
   statusUnavailable: string;
   statusMinute: (time: string, status: string) => string;
   statusSuccess: string;
@@ -130,10 +133,13 @@ const hu: Messages = {
   statusWebsite: 'Weboldal',
   statusApi: 'API',
   statusArchive: 'Archívum',
+  statusStream: 'Stream',
   statusDescription:
     'Az elmúlt 6 óra percenként. Zöld = elérhető, piros = hiba, szürke = nincs adat.',
-  statusRowsOrder: 'Felső sor: weboldal. Középső sor: API. Alsó sor: archívum.',
-  statusLegend: 'Web · API · Archív',
+  statusRowsOrder: 'A sorok felülről: stream, archívum, weboldal, API.',
+  statusShortWebsite: 'Web',
+  statusShortArchive: 'Archív',
+  statusShortStream: 'Stream',
   statusUnavailable: 'Az elérhetőségi adatok nem érhetők el.',
   statusMinute: (time, status) => `${time}: ${status}`,
   statusSuccess: 'elérhető',
@@ -239,9 +245,12 @@ const en: Messages = {
   statusWebsite: 'Website',
   statusApi: 'API',
   statusArchive: 'Archive',
+  statusStream: 'Stream',
   statusDescription: 'Last 6 hours by minute. Green = available, red = failure, gray = no data.',
-  statusRowsOrder: 'Top row: website. Middle row: API. Bottom row: archive.',
-  statusLegend: 'Web · API · Archive',
+  statusRowsOrder: 'Rows from top: stream, archive, website, API.',
+  statusShortWebsite: 'Web',
+  statusShortArchive: 'Archive',
+  statusShortStream: 'Stream',
   statusUnavailable: 'Availability history is unavailable.',
   statusMinute: (time, status) => `${time}: ${status}`,
   statusSuccess: 'available',

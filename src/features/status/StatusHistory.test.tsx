@@ -15,6 +15,7 @@ test('shows each minute separately, including failures and missing checks', asyn
           website: { status: 503, ms: 8 },
           api: { status: 200, ms: 30 },
           archive: { status: 200, ms: 9 },
+          stream: { status: 200, ms: 12, available: false },
         },
       ]),
   });
@@ -33,26 +34,34 @@ test('shows each minute separately, including failures and missing checks', asyn
   expect(
     screen.getByRole('img', { name: /Archívum: 1 sikeres, 0 sikertelen, 359 hiányzó perc/ }),
   ).toBeInTheDocument();
+  expect(
+    screen.getByRole('img', { name: /Stream: 0 sikeres, 1 sikertelen, 359 hiányzó perc/ }),
+  ).toBeInTheDocument();
   expect(screen.queryByText('Weboldal')).not.toBeInTheDocument();
-  expect(screen.queryByText('API')).not.toBeInTheDocument();
-  expect(screen.getByText('Web · API · Archív')).toBeInTheDocument();
+  expect(screen.getAllByText('API')).toHaveLength(2);
   const chart = container.querySelector('svg')!;
   expect(chart).toHaveAttribute('width', '100%');
-  expect(chart.querySelectorAll('rect')).toHaveLength(3 * 6 * 60);
+  expect(chart.querySelectorAll('rect:not([data-row-label])')).toHaveLength(4 * 6 * 60);
+  expect(chart.querySelectorAll('rect[data-row-label]')).toHaveLength(4);
+  expect(
+    [...chart.querySelectorAll('g[aria-hidden="true"] text')].map((label) => label.textContent),
+  ).toEqual(['Stream', 'Archív', 'Web', 'API']);
   expect(chart.querySelectorAll('line')).toHaveLength(6);
   expect(
-    [...chart.querySelectorAll('text')].every(
+    [...chart.querySelectorAll('text[data-hour-label]')].every(
       (label) => label.getAttribute('text-anchor') === 'middle',
     ),
   ).toBe(true);
   expect(
-    [...chart.querySelectorAll('text')].every((label) => /:00/.test(label.textContent ?? '')),
+    [...chart.querySelectorAll('text[data-hour-label]')].every((label) =>
+      /:00/.test(label.textContent ?? ''),
+    ),
   ).toBe(true);
   expect(
     [...chart.querySelectorAll('rect title')].filter((title) =>
       title.textContent?.endsWith(': hiba'),
     ),
-  ).toHaveLength(2);
+  ).toHaveLength(3);
   const initialColumnWidth = Number(chart.querySelector('rect')?.getAttribute('width'));
   width.mockReturnValue(320);
   act(() => {
@@ -80,6 +89,7 @@ test('shows hourly success proportions and missing hours for the month', async (
           website: { success: 45, total: 60 },
           api: { success: 0, total: 60 },
           archive: { success: 1, total: 1 },
+          stream: { success: 0, total: 1 },
         },
       ]),
   });
@@ -96,6 +106,9 @@ test('shows hourly success proportions and missing hours for the month', async (
   ).toBeInTheDocument();
   expect(
     screen.getByRole('img', { name: /Archívum: 1\/1 sikeres ellenőrzés, 719 óra adat nélkül/ }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('img', { name: /Stream: 0\/1 sikeres ellenőrzés, 719 óra adat nélkül/ }),
   ).toBeInTheDocument();
   const chart = container.querySelectorAll('svg')[1];
   expect(chart).toHaveAttribute('width', '100%');

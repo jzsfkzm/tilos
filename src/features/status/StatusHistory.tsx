@@ -6,15 +6,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useLanguage, useMessages } from '../../i18n/language';
 import { useNow } from '../../lib/useNow';
 
-type Result = { status: number | null; ms: number };
-type Sample = { time: number; website: Result; api: Result; archive?: Result };
+type Result = { status: number | null; ms: number; available?: boolean };
+type Sample = { time: number; website: Result; api: Result; archive?: Result; stream?: Result };
 type Counts = { success: number; total: number };
-type Hour = { time: number; website: Counts; api: Counts; archive?: Counts };
+type Hour = { time: number; website: Counts; api: Counts; archive?: Counts; stream?: Counts };
 type History = { samples: Sample[]; hours: Hour[] };
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const MINUTES = 6 * 60;
-const TARGETS = ['website', 'api', 'archive'] as const;
+const TARGETS = ['stream', 'archive', 'website', 'api'] as const;
 
 /** Use the available width so the chart fits the drawer at any screen size. */
 function useChartWidth() {
@@ -42,7 +42,18 @@ function isResult(value: unknown): value is Result {
   if (!value || typeof value !== 'object') return false;
   const result = value as Record<string, unknown>;
   return (
-    (typeof result.status === 'number' || result.status === null) && typeof result.ms === 'number'
+    (typeof result.status === 'number' || result.status === null) &&
+    typeof result.ms === 'number' &&
+    (result.available === undefined || typeof result.available === 'boolean')
+  );
+}
+
+function isAvailable(result: Result): boolean {
+  return (
+    result.status !== null &&
+    result.status >= 200 &&
+    result.status < 400 &&
+    result.available !== false
   );
 }
 
@@ -53,7 +64,8 @@ function isSample(value: unknown): value is Sample {
     typeof sample.time === 'number' &&
     isResult(sample.website) &&
     isResult(sample.api) &&
-    (sample.archive === undefined || isResult(sample.archive))
+    (sample.archive === undefined || isResult(sample.archive)) &&
+    (sample.stream === undefined || isResult(sample.stream))
   );
 }
 
@@ -77,7 +89,8 @@ function isHour(value: unknown): value is Hour {
     typeof hour.time === 'number' &&
     isCounts(hour.website) &&
     isCounts(hour.api) &&
-    (hour.archive === undefined || isCounts(hour.archive))
+    (hour.archive === undefined || isCounts(hour.archive)) &&
+    (hour.stream === undefined || isCounts(hour.stream))
   );
 }
 
@@ -102,17 +115,47 @@ export function StatusHistory() {
   if (isError) return <Typography>{t.statusUnavailable}</Typography>;
   return (
     <>
-      <Typography
-        aria-hidden="true"
-        variant="caption"
-        color="text.secondary"
-        sx={{ display: 'block', textAlign: 'right' }}
-      >
-        {t.statusLegend}
-      </Typography>
       <StatusChart data={data.samples} />
       <MonthlyChart data={data.hours} />
     </>
+  );
+}
+
+/** Labels live inside the plot so the time series can use the full drawer width. */
+function RowLabels() {
+  const t = useMessages();
+  const theme = useTheme();
+  const labels = [t.statusShortStream, t.statusShortArchive, t.statusShortWebsite, t.statusApi];
+  return (
+    <g aria-hidden="true" pointerEvents="none">
+      {labels.map((label, row) => {
+        const width = Math.max(28, Array.from(label).length * 6 + 12);
+        const y = 24 + row * 28;
+        return (
+          <g key={label}>
+            <rect
+              data-row-label="true"
+              x={2}
+              y={y}
+              rx={9}
+              width={width}
+              height={18}
+              fill={theme.palette.background.paper}
+              fillOpacity={0.85}
+            />
+            <text
+              x={2 + width / 2}
+              y={y + 13}
+              textAnchor="middle"
+              fontSize={10}
+              fill={theme.palette.text.primary}
+            >
+              {label}
+            </text>
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
@@ -134,14 +177,17 @@ function StatusChart({ data }: { data: Sample[] }) {
       byMinute.set(minute, sample);
     }
   }
-  const names = { website: t.statusWebsite, api: t.statusApi, archive: t.statusArchive };
+  const names = {
+    website: t.statusWebsite,
+    api: t.statusApi,
+    archive: t.statusArchive,
+    stream: t.statusStream,
+  };
   const summaries = TARGETS.map((target) => {
     const results = [...byMinute.values()]
       .map((sample) => sample[target])
       .filter((result) => result !== undefined);
-    const success = results.filter(
-      (result) => result.status !== null && result.status >= 200 && result.status < 400,
-    ).length;
+    const success = results.filter(isAvailable).length;
     return t.statusSummary(
       names[target],
       success,
@@ -156,7 +202,7 @@ function StatusChart({ data }: { data: Sample[] }) {
         role="img"
         aria-label={[t.statusDescription, t.statusRowsOrder, ...summaries].join(' ')}
         width="100%"
-        height={108}
+        height={136}
         sx={{ display: 'block' }}
       >
         {Array.from({ length: MINUTES }, (_, index) => {
@@ -176,6 +222,7 @@ function StatusChart({ data }: { data: Sample[] }) {
                 index * column >= 18 &&
                 index * column <= width - 18 && (
                   <text
+                    data-hour-label="true"
                     x={index * column}
                     y={14}
                     textAnchor="middle"
@@ -190,8 +237,7 @@ function StatusChart({ data }: { data: Sample[] }) {
                 )}
               {TARGETS.map((target, row) => {
                 const result = sample?.[target];
-                const success =
-                  result?.status != null && result.status >= 200 && result.status < 400;
+                const success = result !== undefined && isAvailable(result);
                 const label = t.statusMinute(
                   time,
                   !result ? t.statusNoData : success ? t.statusSuccess : t.statusFailure,
@@ -220,7 +266,7 @@ function StatusChart({ data }: { data: Sample[] }) {
                   x1={index * column}
                   x2={index * column}
                   y1={18}
-                  y2={104}
+                  y2={132}
                   stroke={theme.palette.text.primary}
                   strokeWidth={1.5}
                   strokeOpacity={0.45}
@@ -229,6 +275,7 @@ function StatusChart({ data }: { data: Sample[] }) {
             </g>
           );
         })}
+        <RowLabels />
       </Box>
     </Box>
   );
@@ -248,7 +295,12 @@ function MonthlyChart({ data }: { data: Hour[] }) {
   const byHour = new Map(
     data.filter((hour) => hour.time >= start && hour.time < end).map((hour) => [hour.time, hour]),
   );
-  const names = { website: t.statusWebsite, api: t.statusApi, archive: t.statusArchive };
+  const names = {
+    website: t.statusWebsite,
+    api: t.statusApi,
+    archive: t.statusArchive,
+    stream: t.statusStream,
+  };
   const summaries = TARGETS.map((target) => {
     const counts = [...byHour.values()]
       .map((hour) => hour[target])
@@ -271,7 +323,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
           ' ',
         )}
         width="100%"
-        height={108}
+        height={136}
         sx={{ display: 'block' }}
       >
         {Array.from({ length: hours }, (_, index) => {
@@ -333,7 +385,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
                   x1={index * column}
                   x2={index * column}
                   y1={18}
-                  y2={104}
+                  y2={132}
                   stroke={theme.palette.text.primary}
                   strokeWidth={0.5}
                   strokeOpacity={0.45}
@@ -342,6 +394,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
             </g>
           );
         })}
+        <RowLabels />
       </Box>
     </Box>
   );

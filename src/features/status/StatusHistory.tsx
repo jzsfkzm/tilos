@@ -2,19 +2,41 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLanguage, useMessages } from '../../i18n/language';
 import { useNow } from '../../lib/useNow';
 
 type Result = { status: number | null; ms: number };
-type Sample = { time: number; website: Result; api: Result };
+type Sample = { time: number; website: Result; api: Result; archive?: Result };
 type Counts = { success: number; total: number };
-type Hour = { time: number; website: Counts; api: Counts };
+type Hour = { time: number; website: Counts; api: Counts; archive?: Counts };
 type History = { samples: Sample[]; hours: Hour[] };
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const MINUTES = 6 * 60;
-const COLUMN = 3;
+const TARGETS = ['website', 'api', 'archive'] as const;
+
+/** Use the available width so the chart fits the drawer at any screen size. */
+function useChartWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(200);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const update = () => {
+      if (element.clientWidth > 0) setWidth(element.clientWidth);
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, width };
+}
 
 function isResult(value: unknown): value is Result {
   if (!value || typeof value !== 'object') return false;
@@ -27,7 +49,12 @@ function isResult(value: unknown): value is Result {
 function isSample(value: unknown): value is Sample {
   if (!value || typeof value !== 'object') return false;
   const sample = value as Record<string, unknown>;
-  return typeof sample.time === 'number' && isResult(sample.website) && isResult(sample.api);
+  return (
+    typeof sample.time === 'number' &&
+    isResult(sample.website) &&
+    isResult(sample.api) &&
+    (sample.archive === undefined || isResult(sample.archive))
+  );
 }
 
 function isCounts(value: unknown): value is Counts {
@@ -46,7 +73,12 @@ function isCounts(value: unknown): value is Counts {
 function isHour(value: unknown): value is Hour {
   if (!value || typeof value !== 'object') return false;
   const hour = value as Record<string, unknown>;
-  return typeof hour.time === 'number' && isCounts(hour.website) && isCounts(hour.api);
+  return (
+    typeof hour.time === 'number' &&
+    isCounts(hour.website) &&
+    isCounts(hour.api) &&
+    (hour.archive === undefined || isCounts(hour.archive))
+  );
 }
 
 async function getHistory(): Promise<History> {
@@ -70,6 +102,14 @@ export function StatusHistory() {
   if (isError) return <Typography>{t.statusUnavailable}</Typography>;
   return (
     <>
+      <Typography
+        aria-hidden="true"
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: 'block', textAlign: 'right' }}
+      >
+        {t.statusLegend}
+      </Typography>
       <StatusChart data={data.samples} />
       <MonthlyChart data={data.hours} />
     </>
@@ -81,10 +121,9 @@ function StatusChart({ data }: { data: Sample[] }) {
   const language = useLanguage();
   const theme = useTheme();
   const now = useNow(MINUTE);
-  const scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth;
-  }, []);
+  const { ref, width } = useChartWidth();
+  const column = width / MINUTES;
+  const labelStep = Math.max(1, Math.ceil(36 / (60 * column)));
   const end = Math.floor(now / MINUTE) * MINUTE + MINUTE;
   const start = end - MINUTES * MINUTE;
   // Keep the latest result if the collector ran twice within one minute.
@@ -95,118 +134,101 @@ function StatusChart({ data }: { data: Sample[] }) {
       byMinute.set(minute, sample);
     }
   }
+  const names = { website: t.statusWebsite, api: t.statusApi, archive: t.statusArchive };
+  const summaries = TARGETS.map((target) => {
+    const results = [...byMinute.values()]
+      .map((sample) => sample[target])
+      .filter((result) => result !== undefined);
+    const success = results.filter(
+      (result) => result.status !== null && result.status >= 200 && result.status < 400,
+    ).length;
+    return t.statusSummary(
+      names[target],
+      success,
+      results.length - success,
+      MINUTES - results.length,
+    );
+  });
   return (
-    <Box>
-      <Typography variant="caption">{t.statusDescription}</Typography>
-      {(['website', 'api'] as const).map((target) => {
-        const results = [...byMinute.values()].map((sample) => sample[target]);
-        const success = results.filter(
-          (result) => result.status !== null && result.status >= 200 && result.status < 400,
-        ).length;
-        return (
-          <Typography key={target} variant="caption" sx={{ display: 'block' }}>
-            {t.statusSummary(
-              target === 'website' ? t.statusWebsite : t.statusApi,
-              success,
-              results.length - success,
-              MINUTES - results.length,
-            )}
-          </Typography>
-        );
-      })}
-      <Box sx={{ display: 'flex', mt: 1 }}>
-        <Box sx={{ flexShrink: 0, pr: 1, pt: '22px' }}>
-          <Typography variant="caption" sx={{ display: 'block', height: 28 }}>
-            {t.statusWebsite}
-          </Typography>
-          <Typography variant="caption" sx={{ display: 'block', height: 28 }}>
-            {t.statusApi}
-          </Typography>
-        </Box>
-        <Box
-          ref={scroll}
-          tabIndex={0}
-          role="region"
-          aria-label={t.statusHistory}
-          sx={{ overflowX: 'auto', minWidth: 0 }}
-        >
-          <Box
-            component="svg"
-            role="img"
-            aria-label={t.statusDescription}
-            width={MINUTES * COLUMN}
-            height={80}
-            sx={{ display: 'block' }}
-          >
-            {Array.from({ length: MINUTES }, (_, index) => {
-              const minute = start + index * MINUTE;
-              const sample = byMinute.get(minute);
-              const isHour = new Date(minute).getMinutes() === 0;
-              const time = new Date(minute).toLocaleString(language, {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-              return (
-                <g key={minute}>
-                  {isHour && (
-                    <text
-                      x={index * COLUMN}
-                      y={14}
-                      textAnchor="middle"
-                      fill="currentColor"
-                      fontSize="11"
-                    >
-                      {new Date(minute).toLocaleTimeString(language, {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </text>
-                  )}
-                  {(['website', 'api'] as const).map((target, row) => {
-                    const result = sample?.[target];
-                    const success =
-                      result?.status != null && result.status >= 200 && result.status < 400;
-                    const label = t.statusMinute(
-                      time,
-                      !result ? t.statusNoData : success ? t.statusSuccess : t.statusFailure,
-                    );
-                    return (
-                      <rect
-                        key={target}
-                        x={index * COLUMN}
-                        y={22 + row * 28}
-                        width={COLUMN - 0.5}
-                        height={22}
-                        fill={
-                          !result
-                            ? theme.palette.grey[500]
-                            : success
-                              ? theme.palette.success.main
-                              : theme.palette.error.main
-                        }
-                      >
-                        <title>{label}</title>
-                      </rect>
-                    );
-                  })}
-                  {isHour && (
-                    <line
-                      x1={index * COLUMN}
-                      x2={index * COLUMN}
-                      y1={18}
-                      y2={76}
-                      stroke={theme.palette.text.primary}
-                      strokeWidth={1.5}
-                      strokeOpacity={0.45}
-                    />
-                  )}
-                </g>
-              );
-            })}
-          </Box>
-        </Box>
+    <Box ref={ref} sx={{ minWidth: 0 }}>
+      <Box
+        component="svg"
+        role="img"
+        aria-label={[t.statusDescription, t.statusRowsOrder, ...summaries].join(' ')}
+        width="100%"
+        height={108}
+        sx={{ display: 'block' }}
+      >
+        {Array.from({ length: MINUTES }, (_, index) => {
+          const minute = start + index * MINUTE;
+          const sample = byMinute.get(minute);
+          const isHour = new Date(minute).getMinutes() === 0;
+          const time = new Date(minute).toLocaleString(language, {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+          return (
+            <g key={minute}>
+              {isHour &&
+                Math.floor(minute / HOUR) % labelStep === 0 &&
+                index * column >= 18 &&
+                index * column <= width - 18 && (
+                  <text
+                    x={index * column}
+                    y={14}
+                    textAnchor="middle"
+                    fill="currentColor"
+                    fontSize="11"
+                  >
+                    {new Date(minute).toLocaleTimeString(language, {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </text>
+                )}
+              {TARGETS.map((target, row) => {
+                const result = sample?.[target];
+                const success =
+                  result?.status != null && result.status >= 200 && result.status < 400;
+                const label = t.statusMinute(
+                  time,
+                  !result ? t.statusNoData : success ? t.statusSuccess : t.statusFailure,
+                );
+                return (
+                  <rect
+                    key={target}
+                    x={index * column}
+                    y={22 + row * 28}
+                    width={column}
+                    height={22}
+                    fill={
+                      !result
+                        ? theme.palette.grey[500]
+                        : success
+                          ? theme.palette.success.main
+                          : theme.palette.error.main
+                    }
+                  >
+                    <title>{label}</title>
+                  </rect>
+                );
+              })}
+              {isHour && (
+                <line
+                  x1={index * column}
+                  x2={index * column}
+                  y1={18}
+                  y2={104}
+                  stroke={theme.palette.text.primary}
+                  strokeWidth={1.5}
+                  strokeOpacity={0.45}
+                />
+              )}
+            </g>
+          );
+        })}
       </Box>
     </Box>
   );
@@ -217,126 +239,109 @@ function MonthlyChart({ data }: { data: Hour[] }) {
   const language = useLanguage();
   const theme = useTheme();
   const now = useNow(MINUTE);
-  const scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth;
-  }, []);
+  const { ref, width } = useChartWidth();
   const hours = 30 * 24;
+  const column = width / hours;
+  const labelStep = Math.max(1, Math.ceil(48 / (24 * column)));
   const end = Math.floor(now / HOUR) * HOUR + HOUR;
   const start = end - hours * HOUR;
   const byHour = new Map(
     data.filter((hour) => hour.time >= start && hour.time < end).map((hour) => [hour.time, hour]),
   );
+  const names = { website: t.statusWebsite, api: t.statusApi, archive: t.statusArchive };
+  const summaries = TARGETS.map((target) => {
+    const counts = [...byHour.values()]
+      .map((hour) => hour[target])
+      .filter((item) => item !== undefined);
+    const total = counts.reduce((sum, item) => sum + item.total, 0);
+    const success = counts.reduce((sum, item) => sum + item.success, 0);
+    return t.statusMonthSummary(
+      names[target],
+      success,
+      total,
+      hours - counts.filter((item) => item.total > 0).length,
+    );
+  });
   return (
-    <Box sx={{ mt: 2 }}>
-      <Typography variant="body2">{t.statusMonth}</Typography>
-      <Typography variant="caption">{t.statusMonthDescription}</Typography>
-      {(['website', 'api'] as const).map((target) => {
-        const counts = [...byHour.values()].map((hour) => hour[target]);
-        const total = counts.reduce((sum, item) => sum + item.total, 0);
-        const success = counts.reduce((sum, item) => sum + item.success, 0);
-        return (
-          <Typography key={target} variant="caption" sx={{ display: 'block' }}>
-            {t.statusMonthSummary(
-              target === 'website' ? t.statusWebsite : t.statusApi,
-              success,
-              total,
-              hours - counts.filter((item) => item.total > 0).length,
-            )}
-          </Typography>
-        );
-      })}
-      <Box sx={{ display: 'flex', mt: 1 }}>
-        <Box sx={{ flexShrink: 0, pr: 1, pt: '22px' }}>
-          <Typography variant="caption" sx={{ display: 'block', height: 28 }}>
-            {t.statusWebsite}
-          </Typography>
-          <Typography variant="caption" sx={{ display: 'block', height: 28 }}>
-            {t.statusApi}
-          </Typography>
-        </Box>
-        <Box
-          ref={scroll}
-          tabIndex={0}
-          role="region"
-          aria-label={t.statusMonth}
-          sx={{ overflowX: 'auto', minWidth: 0 }}
-        >
-          <Box
-            component="svg"
-            role="img"
-            aria-label={t.statusMonthDescription}
-            width={hours * COLUMN}
-            height={80}
-            sx={{ display: 'block' }}
-          >
-            {Array.from({ length: hours }, (_, index) => {
-              const hour = start + index * HOUR;
-              const date = new Date(hour);
-              const time = date.toLocaleString(language, {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-              const dayMarker = date.getHours() === 0;
-              return (
-                <g key={hour}>
-                  {date.getHours() === 12 && (
-                    <text
-                      x={index * COLUMN}
-                      y={14}
-                      textAnchor="middle"
-                      fill="currentColor"
-                      fontSize="11"
-                    >
-                      {date.toLocaleDateString(language, { month: 'short', day: 'numeric' })}
-                    </text>
-                  )}
-                  {(['website', 'api'] as const).map((target, row) => {
-                    const counts = byHour.get(hour)?.[target];
-                    const successHeight = counts?.total ? (22 * counts.success) / counts.total : 0;
-                    const label = counts?.total
-                      ? t.statusHourCounts(time, counts.success, counts.total)
-                      : t.statusMinute(time, t.statusNoData);
-                    return (
-                      <g key={target}>
-                        <title>{label}</title>
-                        <rect
-                          x={index * COLUMN}
-                          y={22 + row * 28}
-                          width={COLUMN - 0.5}
-                          height={22}
-                          fill={counts?.total ? theme.palette.error.main : theme.palette.grey[500]}
-                        />
-                        {successHeight > 0 && (
-                          <rect
-                            x={index * COLUMN}
-                            y={22 + row * 28}
-                            width={COLUMN - 0.5}
-                            height={successHeight}
-                            fill={theme.palette.success.main}
-                          />
-                        )}
-                      </g>
-                    );
-                  })}
-                  {dayMarker && (
-                    <line
-                      x1={index * COLUMN}
-                      x2={index * COLUMN}
-                      y1={18}
-                      y2={76}
-                      stroke={theme.palette.text.primary}
-                      strokeWidth={1.5}
-                      strokeOpacity={0.45}
+    <Box ref={ref} sx={{ mt: 2, minWidth: 0 }}>
+      <Box
+        component="svg"
+        role="img"
+        aria-label={[t.statusMonth, t.statusMonthDescription, t.statusRowsOrder, ...summaries].join(
+          ' ',
+        )}
+        width="100%"
+        height={108}
+        sx={{ display: 'block' }}
+      >
+        {Array.from({ length: hours }, (_, index) => {
+          const hour = start + index * HOUR;
+          const date = new Date(hour);
+          const time = date.toLocaleString(language, {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+          const dayMarker = date.getHours() === 0;
+          return (
+            <g key={hour}>
+              {date.getHours() === 12 &&
+                Math.floor(hour / (24 * HOUR)) % labelStep === 0 &&
+                index * column >= 24 &&
+                index * column <= width - 24 && (
+                  <text
+                    x={index * column}
+                    y={14}
+                    textAnchor="middle"
+                    fill="currentColor"
+                    fontSize="11"
+                  >
+                    {date.toLocaleDateString(language, { month: 'short', day: 'numeric' })}
+                  </text>
+                )}
+              {TARGETS.map((target, row) => {
+                const counts = byHour.get(hour)?.[target];
+                const successHeight = counts?.total ? (22 * counts.success) / counts.total : 0;
+                const label = counts?.total
+                  ? t.statusHourCounts(time, counts.success, counts.total)
+                  : t.statusMinute(time, t.statusNoData);
+                return (
+                  <g key={target}>
+                    <title>{label}</title>
+                    <rect
+                      x={index * column}
+                      y={22 + row * 28}
+                      width={column}
+                      height={22}
+                      fill={counts?.total ? theme.palette.error.main : theme.palette.grey[500]}
                     />
-                  )}
-                </g>
-              );
-            })}
-          </Box>
-        </Box>
+                    {successHeight > 0 && (
+                      <rect
+                        x={index * column}
+                        y={22 + row * 28}
+                        width={column}
+                        height={successHeight}
+                        fill={theme.palette.success.main}
+                      />
+                    )}
+                  </g>
+                );
+              })}
+              {dayMarker && (
+                <line
+                  x1={index * column}
+                  x2={index * column}
+                  y1={18}
+                  y2={104}
+                  stroke={theme.palette.text.primary}
+                  strokeWidth={0.5}
+                  strokeOpacity={0.45}
+                />
+              )}
+            </g>
+          );
+        })}
       </Box>
     </Box>
   );

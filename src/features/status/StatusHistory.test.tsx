@@ -1,15 +1,21 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { StatusHistory } from './StatusHistory';
 
 test('shows each minute separately, including failures and missing checks', async () => {
   const now = Date.now();
+  const width = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
   globalThis.fetch = jest.fn().mockResolvedValue({
     ok: true,
     json: () =>
       Promise.resolve([
         { time: now - 60_000, website: { status: 200, ms: 12 }, api: { status: null, ms: 40 } },
-        { time: now, website: { status: 503, ms: 8 }, api: { status: 200, ms: 30 } },
+        {
+          time: now,
+          website: { status: 503, ms: 8 },
+          api: { status: 200, ms: 30 },
+          archive: { status: 200, ms: 9 },
+        },
       ]),
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -19,11 +25,20 @@ test('shows each minute separately, including failures and missing checks', asyn
     </QueryClientProvider>,
   );
   expect(
-    await screen.findByText(/Weboldal: 1 sikeres, 1 sikertelen, 358 hiányzó perc/),
+    await screen.findByRole('img', { name: /Weboldal: 1 sikeres, 1 sikertelen, 358 hiányzó perc/ }),
   ).toBeInTheDocument();
-  expect(screen.getByText(/API: 1 sikeres, 1 sikertelen, 358 hiányzó perc/)).toBeInTheDocument();
+  expect(
+    screen.getByRole('img', { name: /API: 1 sikeres, 1 sikertelen, 358 hiányzó perc/ }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('img', { name: /Archívum: 1 sikeres, 0 sikertelen, 359 hiányzó perc/ }),
+  ).toBeInTheDocument();
+  expect(screen.queryByText('Weboldal')).not.toBeInTheDocument();
+  expect(screen.queryByText('API')).not.toBeInTheDocument();
+  expect(screen.getByText('Web · API · Archív')).toBeInTheDocument();
   const chart = container.querySelector('svg')!;
-  expect(chart.querySelectorAll('rect')).toHaveLength(2 * 6 * 60);
+  expect(chart).toHaveAttribute('width', '100%');
+  expect(chart.querySelectorAll('rect')).toHaveLength(3 * 6 * 60);
   expect(chart.querySelectorAll('line')).toHaveLength(6);
   expect(
     [...chart.querySelectorAll('text')].every(
@@ -38,6 +53,14 @@ test('shows each minute separately, including failures and missing checks', asyn
       title.textContent?.endsWith(': hiba'),
     ),
   ).toHaveLength(2);
+  const initialColumnWidth = Number(chart.querySelector('rect')?.getAttribute('width'));
+  width.mockReturnValue(320);
+  act(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
+  expect(Number(chart.querySelector('rect')?.getAttribute('width'))).toBeGreaterThan(
+    initialColumnWidth,
+  );
 });
 
 test('shows hourly success proportions and missing hours for the month', async () => {
@@ -47,7 +70,17 @@ test('shows hourly success proportions and missing hours for the month', async (
     ok: true,
     json: () =>
       Promise.resolve([
-        { time: hour, website: { success: 45, total: 60 }, api: { success: 0, total: 60 } },
+        {
+          time: hour - 3_600_000,
+          website: { success: 0, total: 0 },
+          api: { success: 0, total: 0 },
+        },
+        {
+          time: hour,
+          website: { success: 45, total: 60 },
+          api: { success: 0, total: 60 },
+          archive: { success: 1, total: 1 },
+        },
       ]),
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -57,9 +90,15 @@ test('shows hourly success proportions and missing hours for the month', async (
     </QueryClientProvider>,
   );
   expect(
-    await screen.findByText(/Weboldal: 45\/60 sikeres ellenőrzés, 719 óra adat nélkül/),
+    await screen.findByRole('img', {
+      name: /Weboldal: 45\/60 sikeres ellenőrzés, 719 óra adat nélkül/,
+    }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('img', { name: /Archívum: 1\/1 sikeres ellenőrzés, 719 óra adat nélkül/ }),
   ).toBeInTheDocument();
   const chart = container.querySelectorAll('svg')[1];
+  expect(chart).toHaveAttribute('width', '100%');
   expect(
     [...chart.querySelectorAll('title')].some((title) => title.textContent?.includes('45/60')),
   ).toBe(true);

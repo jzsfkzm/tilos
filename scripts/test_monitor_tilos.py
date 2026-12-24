@@ -16,6 +16,12 @@ def sample(time, website=200, api=None):
 
 
 class MonitorTest(unittest.TestCase):
+    def test_archive_probe_uses_head(self):
+        with patch.object(monitor.urllib.request, 'urlopen') as urlopen:
+            urlopen.return_value.__enter__.return_value.status = 200
+            self.assertEqual(monitor.check(monitor.TARGETS['archive'])['status'], 200)
+            self.assertEqual(urlopen.call_args.args[0].get_method(), 'HEAD')
+
     def test_migrates_old_samples_and_counts_each_check_once(self):
         now = 1_000_000_000
         with tempfile.TemporaryDirectory() as directory:
@@ -29,7 +35,8 @@ class MonitorTest(unittest.TestCase):
                     patch.object(monitor.time, 'time', return_value=now / 1000), \
                     patch.object(monitor, 'check', side_effect=[
                         {'status': 200, 'ms': 10}, {'status': None, 'ms': 15},
-                        {'status': 503, 'ms': 10}, {'status': 200, 'ms': 15}]):
+                        {'status': 200, 'ms': 12}, {'status': 503, 'ms': 10},
+                        {'status': 200, 'ms': 15}, {'status': 200, 'ms': 12}]):
                 monitor.main()
                 first = json.loads(output.read_text())
                 samples = [item for item in first if 'status' in item['website']]
@@ -37,6 +44,7 @@ class MonitorTest(unittest.TestCase):
                 self.assertEqual(len(samples), 2)
                 self.assertEqual(sum(hour['website']['total'] for hour in hours), 3)
                 self.assertEqual(sum(hour['api']['success'] for hour in hours), 0)
+                self.assertEqual(sum(hour.get('archive', {}).get('total', 0) for hour in hours), 1)
                 monitor.main()
             history = json.loads(output.read_text())
             samples = [item for item in history if 'status' in item['website']]
@@ -45,6 +53,7 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(sum(hour['website']['total'] for hour in hours), 4)
             self.assertEqual(sum(hour['website']['success'] for hour in hours), 3)
             self.assertEqual(sum(hour['api']['success'] for hour in hours), 1)
+            self.assertEqual(sum(hour.get('archive', {}).get('success', 0) for hour in hours), 2)
             self.assertEqual(output.stat().st_mode & 0o777, 0o644)
 
 

@@ -62,13 +62,15 @@ from it. Two ways around that:
 
 ## Availability monitoring
 
-The settings drawer shows per-minute website and API availability for the last 6 hours
-and hourly success proportions for the last 30 days.
-On the production server, `scripts/monitor-tilos.py` checks both endpoints and writes
+The settings drawer shows per-minute website, API and archive availability for the last
+6 hours and hourly success proportions for the last 30 days.
+On the production server, `scripts/monitor-tilos.py` checks the three endpoints and writes
 `tilos-status.json` in the web root. It retains individual samples for six hours and
 hourly success and total counts for 30 days. A failed connection is recorded separately
 from an HTTP error in the individual samples. The data describes the server's view, not
-the listener's connection. Periods without checks have no data.
+the listener's connection. The archive check uses an HTTP HEAD request to the archive
+server's root; it does not verify playback of a particular recording. Periods without
+checks have no data.
 
 Install the collector as `/home/joco/tilos-monitor/monitor-tilos.py` on the server and
 run it once per minute from joco's crontab, using a lock to avoid overlapping checks:

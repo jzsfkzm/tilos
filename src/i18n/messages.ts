@@ -108,7 +108,10 @@ export interface Messages {
   statusHistory: string;
   statusWebsite: string;
   statusApi: string;
+  statusArchive: string;
   statusDescription: string;
+  statusRowsOrder: string;
+  statusLegend: string;
   statusUnavailable: string;
   statusMinute: (time: string, status: string) => string;
   statusSuccess: string;
@@ -126,8 +129,11 @@ const hu: Messages = {
   statusHistory: 'Tilos elérhetősége',
   statusWebsite: 'Weboldal',
   statusApi: 'API',
+  statusArchive: 'Archívum',
   statusDescription:
-    'Az elmúlt 6 óra percenként. Görgess a korábbi adatokért. Zöld = elérhető, piros = hiba, szürke = nincs adat.',
+    'Az elmúlt 6 óra percenként. Zöld = elérhető, piros = hiba, szürke = nincs adat.',
+  statusRowsOrder: 'Felső sor: weboldal. Középső sor: API. Alsó sor: archívum.',
+  statusLegend: 'Web · API · Archív',
   statusUnavailable: 'Az elérhetőségi adatok nem érhetők el.',
   statusMinute: (time, status) => `${time}: ${status}`,
   statusSuccess: 'elérhető',
@@ -137,7 +143,7 @@ const hu: Messages = {
     `${target}: ${success} sikeres, ${failed} sikertelen, ${missing} hiányzó perc`,
   statusMonth: 'Elmúlt 30 nap',
   statusMonthDescription:
-    'Óránként a sikeres ellenőrzések aránya zöld, a sikerteleneké piros. Szürke: nincs adat. Görgess a korábbi adatokért.',
+    'Óránként a sikeres ellenőrzések aránya zöld, a sikerteleneké piros. Szürke: nincs adat.',
   statusMonthSummary: (target, success, total, missing) =>
     `${target}: ${success}/${total} sikeres ellenőrzés, ${missing} óra adat nélkül`,
   statusHourCounts: (time, success, total) => `${time}: ${success}/${total} sikeres ellenőrzés`,
@@ -232,8 +238,10 @@ const en: Messages = {
   statusHistory: 'Tilos availability',
   statusWebsite: 'Website',
   statusApi: 'API',
-  statusDescription:
-    'Last 6 hours by minute. Scroll for earlier checks. Green = available, red = failure, gray = no data.',
+  statusArchive: 'Archive',
+  statusDescription: 'Last 6 hours by minute. Green = available, red = failure, gray = no data.',
+  statusRowsOrder: 'Top row: website. Middle row: API. Bottom row: archive.',
+  statusLegend: 'Web · API · Archive',
   statusUnavailable: 'Availability history is unavailable.',
   statusMinute: (time, status) => `${time}: ${status}`,
   statusSuccess: 'available',
@@ -243,7 +251,7 @@ const en: Messages = {
     `${target}: ${success} successful, ${failed} failed, ${missing} missing minutes`,
   statusMonth: 'Last 30 days',
   statusMonthDescription:
-    'Each hour shows successful checks in green and failed checks in red. Gray means no data. Scroll for earlier checks.',
+    'Each hour shows successful checks in green and failed checks in red. Gray means no data.',
   statusMonthSummary: (target, success, total, missing) =>
     `${target}: ${success}/${total} successful checks, ${missing} hours without data`,
   statusHourCounts: (time, success, total) => `${time}: ${success}/${total} successful checks`,

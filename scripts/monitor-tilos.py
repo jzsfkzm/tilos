@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record website and API availability for the app's status graph."""
+"""Record website, API and archive availability for the app's status graphs."""
 import json
 import os
 import tempfile
@@ -11,14 +11,17 @@ OUTPUT = '/var/www/tilos.rambutan.hu/tilos-status.json'
 HOUR_MS = 60 * 60 * 1000
 RAW_RETENTION_MS = 6 * HOUR_MS
 HISTORY_RETENTION_MS = 30 * 24 * HOUR_MS
-TARGETS = {'website': 'https://tilos.hu/', 'api': 'https://tilos.hu/api/show?status=all'}
+TARGETS = {'website': 'https://tilos.hu/', 'api': 'https://tilos.hu/api/show?status=all',
+           'archive': 'https://archive.tilos.hu/'}
 
 
 def check(url):
     start = time.monotonic()
     status = None
     try:
-        request = urllib.request.Request(url, headers={'User-Agent': 'TilosPlayerMonitor/1.0'})
+        request = urllib.request.Request(
+            url, headers={'User-Agent': 'TilosPlayerMonitor/1.0'},
+            method='HEAD' if url == TARGETS['archive'] else 'GET')
         with urllib.request.urlopen(request, timeout=15) as response:
             status = response.status
     except urllib.error.HTTPError as error:
@@ -34,10 +37,14 @@ def add_to_hours(hours, sample):
         target: {'success': 0, 'total': 0} for target in TARGETS
     }})
     for target in TARGETS:
-        status = sample[target]['status']
-        bucket[target]['total'] += 1
+        result = sample.get(target)
+        if result is None:
+            continue
+        status = result['status']
+        counts = bucket.setdefault(target, {'success': 0, 'total': 0})
+        counts['total'] += 1
         if status is not None and 200 <= status < 400:
-            bucket[target]['success'] += 1
+            counts['success'] += 1
 
 
 def main():

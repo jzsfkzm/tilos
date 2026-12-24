@@ -60,6 +60,24 @@ from it. Two ways around that:
   refuses host names it does not know, so add the tunnel's to `server.allowedHosts` in
   `vite.config.ts`.
 
+## Availability monitoring
+
+The settings drawer can show per-minute website and API availability for the last 6 hours.
+On the production server, `scripts/monitor-tilos.py` checks both endpoints and writes
+`tilos-status.json` in the web root, retaining seven days of samples. A failed connection
+is recorded separately from an HTTP error. The data describes the server's view, not the
+listener's connection. Minutes without checks have no data.
+
+Install the collector as `/home/joco/tilos-monitor/monitor-tilos.py` on the server and
+run it once per minute from joco's crontab, using a lock to avoid overlapping checks:
+
+```cron
+* * * * * /usr/bin/flock -n /tmp/tilos-monitor.lock /usr/bin/python3 /home/joco/tilos-monitor/monitor-tilos.py
+```
+
+Update the installed collector when changing the script. It runs independently of the
+static app deployment. Test it with `python3 scripts/test_monitor_tilos.py`.
+
 ## Scripts
 
 | Script                              | What it does                             |

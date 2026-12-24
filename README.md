@@ -111,7 +111,8 @@ GitHub Actions checks every pull request. A push to `main` builds and deploys th
 checks its routes and API, then runs semantic-release. The workflow can also be started
 manually on `main` from the Actions tab. It uses the repository's `DEPLOY_SSH_KEY` Actions
 secret; the server restricts that key to uploads into the site's document root. Assets are
-uploaded before the entry page, and older hashed assets are retained.
+uploaded before the entry page. After the entry page is replaced, assets from older builds
+are removed.
 
 Semantic-release reads Angular-style commit messages: `feat` creates a minor release,
 `fix` and `perf` create patch releases, and a breaking change creates a major release.

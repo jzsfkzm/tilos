@@ -68,6 +68,7 @@ jobs:
           rsync -rlt dist/app-icons/ joco@rambutan.hu:app-icons/
           rsync -lt dist/manifest.webmanifest joco@rambutan.hu:manifest.webmanifest
           rsync -lt dist/index.html joco@rambutan.hu:index.html
+          rsync -rlt --delete dist/assets/ joco@rambutan.hu:assets/
       - name: Verify deployment
         run: |
           set -eu

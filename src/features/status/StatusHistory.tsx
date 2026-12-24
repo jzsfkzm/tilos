@@ -199,6 +199,7 @@ function StatusChart({ data }: { data: Sample[] }) {
                       y2={76}
                       stroke={theme.palette.text.primary}
                       strokeWidth={1.5}
+                      strokeOpacity={0.45}
                     />
                   )}
                 </g>
@@ -328,6 +329,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
                       y2={76}
                       stroke={theme.palette.text.primary}
                       strokeWidth={1.5}
+                      strokeOpacity={0.45}
                     />
                   )}
                 </g>

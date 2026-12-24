@@ -31,9 +31,7 @@ import { LiveButton } from './player/LiveButton';
 import { PlayerBar } from './player/PlayerBar';
 import { navigateTo, useShowAlias, useView, VIEW_PATH, type View } from './view';
 
-// The station's own mark, the one in tilos.hu's header. It is loaded from there rather
-// than copied into this repo: it is theirs, and this way it follows any redesign.
-const LOGO_URL = 'https://tilos.hu/tilos_radio_logo_round.svg';
+const LOGO_URL = '/app-icons/icon-192.png';
 
 /** The scroll position is saved once scrolling has been still for this long. */
 const SAVE_SCROLL_AFTER_MS = 150;
@@ -153,7 +151,6 @@ export function App() {
                   color: 'common.white',
                   fontSize: '1rem',
                 }}
-                slotProps={{ img: { sx: { objectFit: 'contain', p: '15%' } } }}
               >
                 {/* Shown only if the image cannot be loaded. */}T
               </Avatar>

@@ -64,10 +64,7 @@ test('shows the station name beside its logo', () => {
   const topBar = within(screen.getByRole('banner'));
   expect(topBar.getByRole('heading', { name: 'Tilos Rádió 90.3' })).toBeInTheDocument();
   // The logo has no text of its own, so it does not repeat the heading to screen readers.
-  expect(topBar.getByRole('presentation')).toHaveAttribute(
-    'src',
-    'https://tilos.hu/tilos_radio_logo_round.svg',
-  );
+  expect(topBar.getByRole('presentation')).toHaveAttribute('src', '/app-icons/icon-192.png');
 });
 
 describe('the episode feed', () => {

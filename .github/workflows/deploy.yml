@@ -65,6 +65,7 @@ jobs:
           set -eu
           export RSYNC_RSH="ssh -i $HOME/.ssh/tilos_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           rsync -rlt dist/assets/ joco@rambutan.hu:assets/
+          rsync -rlt dist/app-icons/ joco@rambutan.hu:app-icons/
           rsync -lt dist/manifest.webmanifest joco@rambutan.hu:manifest.webmanifest
           rsync -lt dist/index.html joco@rambutan.hu:index.html
       - name: Verify deployment
@@ -72,6 +73,12 @@ jobs:
           set -eu
           curl --fail --silent --show-error https://tilos.rambutan.hu/ -o /tmp/tilos-deployed.html
           cmp dist/index.html /tmp/tilos-deployed.html
+          curl --fail --silent --show-error https://tilos.rambutan.hu/manifest.webmanifest -o /tmp/tilos-manifest.webmanifest
+          cmp dist/manifest.webmanifest /tmp/tilos-manifest.webmanifest
+          for icon in dist/app-icons/*.png; do
+            curl --fail --silent --show-error "https://tilos.rambutan.hu/app-icons/$(basename "$icon")" -o /tmp/tilos-icon.png
+            cmp "$icon" /tmp/tilos-icon.png
+          done
           curl --fail --silent --show-error https://tilos.rambutan.hu/playlist -o /dev/null
           curl --fail --silent --show-error https://tilos.rambutan.hu/favorites -o /dev/null
           curl --fail --silent --show-error https://tilos.rambutan.hu/show/mana-mana -o /dev/null

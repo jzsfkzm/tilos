@@ -282,7 +282,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
               const dayMarker = date.getHours() === 0;
               return (
                 <g key={hour}>
-                  {dayMarker && (
+                  {date.getHours() === 12 && (
                     <text
                       x={index * COLUMN}
                       y={14}

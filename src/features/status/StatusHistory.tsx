@@ -8,7 +8,11 @@ import { useNow } from '../../lib/useNow';
 
 type Result = { status: number | null; ms: number };
 type Sample = { time: number; website: Result; api: Result };
+type Counts = { success: number; total: number };
+type Hour = { time: number; website: Counts; api: Counts };
+type History = { samples: Sample[]; hours: Hour[] };
 const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 const MINUTES = 6 * 60;
 const COLUMN = 3;
 
@@ -26,12 +30,32 @@ function isSample(value: unknown): value is Sample {
   return typeof sample.time === 'number' && isResult(sample.website) && isResult(sample.api);
 }
 
-async function getHistory(): Promise<Sample[]> {
+function isCounts(value: unknown): value is Counts {
+  if (!value || typeof value !== 'object') return false;
+  const counts = value as Record<string, unknown>;
+  return (
+    typeof counts.success === 'number' &&
+    typeof counts.total === 'number' &&
+    Number.isInteger(counts.success) &&
+    Number.isInteger(counts.total) &&
+    counts.success >= 0 &&
+    counts.total >= counts.success
+  );
+}
+
+function isHour(value: unknown): value is Hour {
+  if (!value || typeof value !== 'object') return false;
+  const hour = value as Record<string, unknown>;
+  return typeof hour.time === 'number' && isCounts(hour.website) && isCounts(hour.api);
+}
+
+async function getHistory(): Promise<History> {
   const response = await fetch('/tilos-status.json', { cache: 'no-store' });
   if (!response.ok) throw new Error('Status history unavailable');
   const data: unknown = await response.json();
-  if (!Array.isArray(data)) throw new Error('Invalid status history');
-  return data.filter(isSample);
+  // Hourly summaries share the array with samples, so older open tabs keep working.
+  if (Array.isArray(data)) return { samples: data.filter(isSample), hours: data.filter(isHour) };
+  throw new Error('Invalid status history');
 }
 
 export function StatusHistory() {
@@ -44,7 +68,12 @@ export function StatusHistory() {
   });
   if (isPending) return <Typography>{t.loading}</Typography>;
   if (isError) return <Typography>{t.statusUnavailable}</Typography>;
-  return <StatusChart data={data} />;
+  return (
+    <>
+      <StatusChart data={data.samples} />
+      <MonthlyChart data={data.hours} />
+    </>
+  );
 }
 
 function StatusChart({ data }: { data: Sample[] }) {
@@ -163,6 +192,135 @@ function StatusChart({ data }: { data: Sample[] }) {
                     );
                   })}
                   {isHour && (
+                    <line
+                      x1={index * COLUMN}
+                      x2={index * COLUMN}
+                      y1={18}
+                      y2={76}
+                      stroke={theme.palette.text.primary}
+                      strokeWidth={1.5}
+                    />
+                  )}
+                </g>
+              );
+            })}
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+function MonthlyChart({ data }: { data: Hour[] }) {
+  const t = useMessages();
+  const language = useLanguage();
+  const theme = useTheme();
+  const now = useNow(MINUTE);
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth;
+  }, []);
+  const hours = 30 * 24;
+  const end = Math.floor(now / HOUR) * HOUR + HOUR;
+  const start = end - hours * HOUR;
+  const byHour = new Map(
+    data.filter((hour) => hour.time >= start && hour.time < end).map((hour) => [hour.time, hour]),
+  );
+  return (
+    <Box sx={{ mt: 2 }}>
+      <Typography variant="body2">{t.statusMonth}</Typography>
+      <Typography variant="caption">{t.statusMonthDescription}</Typography>
+      {(['website', 'api'] as const).map((target) => {
+        const counts = [...byHour.values()].map((hour) => hour[target]);
+        const total = counts.reduce((sum, item) => sum + item.total, 0);
+        const success = counts.reduce((sum, item) => sum + item.success, 0);
+        return (
+          <Typography key={target} variant="caption" sx={{ display: 'block' }}>
+            {t.statusMonthSummary(
+              target === 'website' ? t.statusWebsite : t.statusApi,
+              success,
+              total,
+              hours - counts.filter((item) => item.total > 0).length,
+            )}
+          </Typography>
+        );
+      })}
+      <Box sx={{ display: 'flex', mt: 1 }}>
+        <Box sx={{ flexShrink: 0, pr: 1, pt: '22px' }}>
+          <Typography variant="caption" sx={{ display: 'block', height: 28 }}>
+            {t.statusWebsite}
+          </Typography>
+          <Typography variant="caption" sx={{ display: 'block', height: 28 }}>
+            {t.statusApi}
+          </Typography>
+        </Box>
+        <Box
+          ref={scroll}
+          tabIndex={0}
+          role="region"
+          aria-label={t.statusMonth}
+          sx={{ overflowX: 'auto', minWidth: 0 }}
+        >
+          <Box
+            component="svg"
+            role="img"
+            aria-label={t.statusMonthDescription}
+            width={hours * COLUMN}
+            height={80}
+            sx={{ display: 'block' }}
+          >
+            {Array.from({ length: hours }, (_, index) => {
+              const hour = start + index * HOUR;
+              const date = new Date(hour);
+              const time = date.toLocaleString(language, {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              });
+              const dayMarker = date.getHours() === 0;
+              return (
+                <g key={hour}>
+                  {dayMarker && (
+                    <text
+                      x={index * COLUMN}
+                      y={14}
+                      textAnchor="middle"
+                      fill="currentColor"
+                      fontSize="11"
+                    >
+                      {date.toLocaleDateString(language, { month: 'short', day: 'numeric' })}
+                    </text>
+                  )}
+                  {(['website', 'api'] as const).map((target, row) => {
+                    const counts = byHour.get(hour)?.[target];
+                    const successHeight = counts?.total ? (22 * counts.success) / counts.total : 0;
+                    const label = counts?.total
+                      ? t.statusHourCounts(time, counts.success, counts.total)
+                      : t.statusMinute(time, t.statusNoData);
+                    return (
+                      <g key={target}>
+                        <title>{label}</title>
+                        <rect
+                          x={index * COLUMN}
+                          y={22 + row * 28}
+                          width={COLUMN - 0.5}
+                          height={22}
+                          fill={counts?.total ? theme.palette.error.main : theme.palette.grey[500]}
+                        />
+                        {successHeight > 0 && (
+                          <rect
+                            x={index * COLUMN}
+                            y={22 + row * 28}
+                            width={COLUMN - 0.5}
+                            height={successHeight}
+                            fill={theme.palette.success.main}
+                          />
+                        )}
+                      </g>
+                    );
+                  })}
+                  {dayMarker && (
                     <line
                       x1={index * COLUMN}
                       x2={index * COLUMN}

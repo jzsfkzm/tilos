@@ -8,7 +8,9 @@ import urllib.error
 import urllib.request
 
 OUTPUT = '/var/www/tilos.rambutan.hu/tilos-status.json'
-RETENTION_SECONDS = 7 * 24 * 60 * 60
+HOUR_MS = 60 * 60 * 1000
+RAW_RETENTION_MS = 6 * HOUR_MS
+HISTORY_RETENTION_MS = 30 * 24 * HOUR_MS
 TARGETS = {'website': 'https://tilos.hu/', 'api': 'https://tilos.hu/api/show?status=all'}
 
 
@@ -26,22 +28,46 @@ def check(url):
     return {'status': status, 'ms': round((time.monotonic() - start) * 1000)}
 
 
+def add_to_hours(hours, sample):
+    hour = int(sample['time'] // HOUR_MS) * HOUR_MS
+    bucket = hours.setdefault(hour, {'time': hour, **{
+        target: {'success': 0, 'total': 0} for target in TARGETS
+    }})
+    for target in TARGETS:
+        status = sample[target]['status']
+        bucket[target]['total'] += 1
+        if status is not None and 200 <= status < 400:
+            bucket[target]['success'] += 1
+
+
 def main():
     now = int(time.time() * 1000)
     try:
         with open(OUTPUT, encoding='utf-8') as file:
             previous = json.load(file)
-        samples = [sample for sample in previous if isinstance(sample, dict)
-                   and isinstance(sample.get('time'), (int, float))
-                   and sample['time'] >= now - RETENTION_SECONDS * 1000]
-    except (OSError, ValueError, TypeError):
-        samples = []
-    samples.append({'time': now, **{name: check(url) for name, url in TARGETS.items()}})
+    except (OSError, ValueError):
+        previous = []
+
+    # Keep an array so older open app tabs can continue reading individual samples.
+    samples = [item for item in previous if 'status' in item['website']]
+    hours = {item['time']: item for item in previous if 'success' in item['website']}
+    if not hours:
+        # The original format retained only individual samples. Summarize them once.
+        for sample in samples:
+            if sample['time'] >= now - HISTORY_RETENTION_MS:
+                add_to_hours(hours, sample)
+    samples = [sample for sample in samples if sample['time'] >= now - RAW_RETENTION_MS]
+    cutoff_hour = ((now - HISTORY_RETENTION_MS) // HOUR_MS + 1) * HOUR_MS
+    hours = {hour: data for hour, data in hours.items() if hour >= cutoff_hour}
+    sample = {'time': now, **{name: check(url) for name, url in TARGETS.items()}}
+    samples.append(sample)
+    add_to_hours(hours, sample)
+    history = samples + sorted(hours.values(), key=lambda hour: hour['time'])
     directory = os.path.dirname(OUTPUT)
     fd, temporary = tempfile.mkstemp(prefix='.tilos-status-', dir=directory)
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as file:
-            json.dump(samples, file, separators=(',', ':'))
+            json.dump(history, file, separators=(',', ':'))
         os.chmod(temporary, 0o644)
         os.replace(temporary, OUTPUT)
     finally:

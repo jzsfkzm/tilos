@@ -10,20 +10,41 @@ monitor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(monitor)
 
 
+def sample(time, website=200, api=None):
+    return {'time': time, 'website': {'status': website, 'ms': 10},
+            'api': {'status': api, 'ms': 15}}
+
+
 class MonitorTest(unittest.TestCase):
-    def test_records_both_targets_and_prunes_old_samples(self):
+    def test_migrates_old_samples_and_counts_each_check_once(self):
+        now = 1_000_000_000
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'status.json'
-            output.write_text(json.dumps([{'time': 1000}, {'time': 999_999_000}]))
+            output.write_text(json.dumps([
+                sample(now - 31 * 24 * monitor.HOUR_MS),
+                sample(now - 7 * monitor.HOUR_MS),
+                sample(now - monitor.HOUR_MS),
+            ]))
             with patch.object(monitor, 'OUTPUT', str(output)), \
-                    patch.object(monitor.time, 'time', return_value=1_000_000), \
+                    patch.object(monitor.time, 'time', return_value=now / 1000), \
                     patch.object(monitor, 'check', side_effect=[
-                        {'status': 200, 'ms': 10}, {'status': None, 'ms': 15}]):
+                        {'status': 200, 'ms': 10}, {'status': None, 'ms': 15},
+                        {'status': 503, 'ms': 10}, {'status': 200, 'ms': 15}]):
+                monitor.main()
+                first = json.loads(output.read_text())
+                samples = [item for item in first if 'status' in item['website']]
+                hours = [item for item in first if 'success' in item['website']]
+                self.assertEqual(len(samples), 2)
+                self.assertEqual(sum(hour['website']['total'] for hour in hours), 3)
+                self.assertEqual(sum(hour['api']['success'] for hour in hours), 0)
                 monitor.main()
             history = json.loads(output.read_text())
-            self.assertEqual(len(history), 2)
-            self.assertEqual(history[-1]['website']['status'], 200)
-            self.assertIsNone(history[-1]['api']['status'])
+            samples = [item for item in history if 'status' in item['website']]
+            hours = [item for item in history if 'success' in item['website']]
+            self.assertEqual(len(samples), 3)
+            self.assertEqual(sum(hour['website']['total'] for hour in hours), 4)
+            self.assertEqual(sum(hour['website']['success'] for hour in hours), 3)
+            self.assertEqual(sum(hour['api']['success'] for hour in hours), 1)
             self.assertEqual(output.stat().st_mode & 0o777, 0o644)
 
 

@@ -115,6 +115,10 @@ export interface Messages {
   statusFailure: string;
   statusNoData: string;
   statusSummary: (target: string, success: number, failed: number, missing: number) => string;
+  statusMonth: string;
+  statusMonthDescription: string;
+  statusMonthSummary: (target: string, success: number, total: number, missing: number) => string;
+  statusHourCounts: (time: string, success: number, total: number) => string;
 }
 
 const hu: Messages = {
@@ -131,6 +135,12 @@ const hu: Messages = {
   statusNoData: 'nincs adat',
   statusSummary: (target, success, failed, missing) =>
     `${target}: ${success} sikeres, ${failed} sikertelen, ${missing} hiányzó perc`,
+  statusMonth: 'Elmúlt 30 nap',
+  statusMonthDescription:
+    'Óránként a sikeres ellenőrzések aránya zöld, a sikerteleneké piros. Szürke: nincs adat. Görgess a korábbi adatokért.',
+  statusMonthSummary: (target, success, total, missing) =>
+    `${target}: ${success}/${total} sikeres ellenőrzés, ${missing} óra adat nélkül`,
+  statusHourCounts: (time, success, total) => `${time}: ${success}/${total} sikeres ellenőrzés`,
   search: 'Keresés',
   views: 'Nézet',
   feedTab: 'Adások',
@@ -231,6 +241,12 @@ const en: Messages = {
   statusNoData: 'no data',
   statusSummary: (target, success, failed, missing) =>
     `${target}: ${success} successful, ${failed} failed, ${missing} missing minutes`,
+  statusMonth: 'Last 30 days',
+  statusMonthDescription:
+    'Each hour shows successful checks in green and failed checks in red. Gray means no data. Scroll for earlier checks.',
+  statusMonthSummary: (target, success, total, missing) =>
+    `${target}: ${success}/${total} successful checks, ${missing} hours without data`,
+  statusHourCounts: (time, success, total) => `${time}: ${success}/${total} successful checks`,
   search: 'Search',
   views: 'View',
   feedTab: 'Broadcasts',

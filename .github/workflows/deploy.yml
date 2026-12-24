@@ -82,7 +82,11 @@ jobs:
           curl --fail --silent --show-error https://tilos.rambutan.hu/playlist -o /dev/null
           curl --fail --silent --show-error https://tilos.rambutan.hu/favorites -o /dev/null
           curl --fail --silent --show-error https://tilos.rambutan.hu/show/mana-mana -o /dev/null
-          curl --fail --silent --show-error 'https://tilos.rambutan.hu/api/show?status=all' -o /dev/null
+      - name: Check Tilos API availability
+        run: |
+          if ! curl --fail --silent --show-error --max-time 30 'https://tilos.rambutan.hu/api/show?status=all' -o /dev/null; then
+            echo '::warning::The Tilos API check failed. The deployment succeeded, but the upstream API or proxy may be unavailable.'
+          fi
       - name: Create semantic release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

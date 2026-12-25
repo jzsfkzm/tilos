@@ -120,6 +120,7 @@ export interface Messages {
   statusSuccess: string;
   statusFailure: string;
   statusNoData: string;
+  statusAvailability: (value: string) => string;
   statusSummary: (target: string, success: number, failed: number, missing: number) => string;
   statusMonth: string;
   statusMonthDescription: string;
@@ -146,6 +147,7 @@ const hu: Messages = {
   statusSuccess: 'elérhető',
   statusFailure: 'hiba',
   statusNoData: 'nincs adat',
+  statusAvailability: (value) => `rendelkezésre állás: ${value}`,
   statusSummary: (target, success, failed, missing) =>
     `${target}: ${success} sikeres, ${failed} sikertelen, ${missing} hiányzó perc`,
   statusMonth: 'Elmúlt 30 nap',
@@ -258,6 +260,7 @@ const en: Messages = {
   statusSuccess: 'available',
   statusFailure: 'failure',
   statusNoData: 'no data',
+  statusAvailability: (value) => `availability: ${value}`,
   statusSummary: (target, success, failed, missing) =>
     `${target}: ${success} successful, ${failed} failed, ${missing} missing minutes`,
   statusMonth: 'Last 30 days',

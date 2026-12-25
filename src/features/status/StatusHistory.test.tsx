@@ -38,14 +38,15 @@ test('shows each minute separately, including failures and missing checks', asyn
     screen.getByRole('img', { name: /Stream: 0 sikeres, 1 sikertelen, 359 hiányzó perc/ }),
   ).toBeInTheDocument();
   expect(screen.queryByText('Weboldal')).not.toBeInTheDocument();
-  expect(screen.getAllByText('API')).toHaveLength(2);
   const chart = container.querySelector('svg')!;
   expect(chart).toHaveAttribute('width', '100%');
   expect(chart.querySelectorAll('rect:not([data-row-label])')).toHaveLength(4 * 6 * 60);
   expect(chart.querySelectorAll('rect[data-row-label]')).toHaveLength(4);
   expect(
     [...chart.querySelectorAll('g[aria-hidden="true"] text')].map((label) => label.textContent),
-  ).toEqual(['Stream', 'Archív', 'Web', 'API']);
+  ).toEqual(['Stream 0%', 'Archív 100%', 'Web 50%', 'API 50%']);
+  expect(chart).toHaveAttribute('aria-label', expect.stringContaining('rendelkezésre állás: 50%'));
+  expect(container.querySelectorAll('svg')[1].textContent).toContain('Stream –');
   expect(chart.querySelectorAll('line')).toHaveLength(6);
   expect(
     [...chart.querySelectorAll('text[data-hour-label]')].every(
@@ -112,6 +113,9 @@ test('shows hourly success proportions and missing hours for the month', async (
     screen.getByRole('img', { name: /Stream: 0\/1 sikeres ellenőrzés, 719 óra adat nélkül/ }),
   ).toBeInTheDocument();
   const chart = container.querySelectorAll('svg')[1];
+  expect(chart.textContent).toContain('Web 75%');
+  expect(chart.textContent).toContain('API 0%');
+  expect(chart.textContent).toContain('Archív 100%');
   expect(chart).toHaveAttribute('width', '100%');
   const end = Math.floor(now / 3_600_000) * 3_600_000 + 3_600_000;
   const start = end - 30 * 24 * 3_600_000;

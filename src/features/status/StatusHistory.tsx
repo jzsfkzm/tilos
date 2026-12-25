@@ -131,13 +131,22 @@ export function StatusHistory() {
 }
 
 /** Labels live inside the plot so the time series can use the full drawer width. */
-function RowLabels() {
+function availability(success: number, total: number, language: string): string | null {
+  return total
+    ? new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 2 }).format(
+        success / total,
+      )
+    : null;
+}
+
+function RowLabels({ percentages }: { percentages: (string | null)[] }) {
   const t = useMessages();
   const theme = useTheme();
   const labels = [t.statusShortStream, t.statusShortArchive, t.statusShortWebsite, t.statusApi];
   return (
     <g aria-hidden="true" pointerEvents="none">
-      {labels.map((label, row) => {
+      {labels.map((name, row) => {
+        const label = `${name} ${percentages[row] ?? '–'}`;
         const width = Math.max(28, Array.from(label).length * 6 + 12);
         const y = 24 + row * 28;
         return (
@@ -192,16 +201,19 @@ function StatusChart({ data }: { data: Sample[] }) {
     archive: t.statusArchive,
     stream: t.statusStream,
   };
-  const summaries = TARGETS.map((target) => {
+  const counts = TARGETS.map((target) => {
     const results = [...byMinute.values()]
       .map((sample) => sample[target])
       .filter((result) => result !== undefined);
     const success = results.filter(isAvailable).length;
-    return t.statusSummary(
-      names[target],
-      success,
-      results.length - success,
-      MINUTES - results.length,
+    return { success, total: results.length };
+  });
+  const percentages = counts.map(({ success, total }) => availability(success, total, language));
+  const summaries = TARGETS.map((target, index) => {
+    const { success, total } = counts[index];
+    return (
+      t.statusSummary(names[target], success, total - success, MINUTES - total) +
+      `, ${t.statusAvailability(percentages[index] ?? t.statusNoData)}`
     );
   });
   return (
@@ -285,7 +297,7 @@ function StatusChart({ data }: { data: Sample[] }) {
             </g>
           );
         })}
-        <RowLabels />
+        <RowLabels percentages={percentages} />
       </Box>
     </Box>
   );
@@ -320,17 +332,20 @@ function MonthlyChart({ data }: { data: Hour[] }) {
     archive: t.statusArchive,
     stream: t.statusStream,
   };
-  const summaries = TARGETS.map((target) => {
+  const counts = TARGETS.map((target) => {
     const counts = [...byHour.values()]
       .map((hour) => hour[target])
       .filter((item) => item !== undefined);
     const total = counts.reduce((sum, item) => sum + item.total, 0);
     const success = counts.reduce((sum, item) => sum + item.success, 0);
-    return t.statusMonthSummary(
-      names[target],
-      success,
-      total,
-      hours - counts.filter((item) => item.total > 0).length,
+    return { success, total, missing: hours - counts.filter((item) => item.total > 0).length };
+  });
+  const percentages = counts.map(({ success, total }) => availability(success, total, language));
+  const summaries = TARGETS.map((target, index) => {
+    const { success, total, missing } = counts[index];
+    return (
+      t.statusMonthSummary(names[target], success, total, missing) +
+      `, ${t.statusAvailability(percentages[index] ?? t.statusNoData)}`
     );
   });
   return (
@@ -422,7 +437,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
             </g>
           );
         })}
-        <RowLabels />
+        <RowLabels percentages={percentages} />
       </Box>
     </Box>
   );

@@ -15,6 +15,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const MINUTES = 6 * 60;
 const TARGETS = ['stream', 'archive', 'website', 'api'] as const;
+const AVAILABLE_COLOR = '#5b9b69';
+const FAILURE_COLOR = '#c83e3e';
 
 /** Use the available width so the chart fits the drawer at any screen size. */
 function useChartWidth() {
@@ -273,11 +275,7 @@ function StatusChart({ data }: { data: Sample[] }) {
                     height={22}
                     shapeRendering="crispEdges"
                     fill={
-                      !result
-                        ? theme.palette.grey[500]
-                        : success
-                          ? theme.palette.success.main
-                          : theme.palette.error.main
+                      !result ? theme.palette.grey[500] : success ? AVAILABLE_COLOR : FAILURE_COLOR
                     }
                   >
                     <title>{label}</title>
@@ -406,7 +404,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
                       width={column}
                       height={22}
                       shapeRendering="crispEdges"
-                      fill={counts?.total ? theme.palette.error.main : theme.palette.grey[500]}
+                      fill={counts?.total ? FAILURE_COLOR : theme.palette.grey[500]}
                     />
                     {successHeight > 0 && (
                       <rect
@@ -415,7 +413,7 @@ function MonthlyChart({ data }: { data: Hour[] }) {
                         width={column}
                         height={successHeight}
                         shapeRendering="crispEdges"
-                        fill={theme.palette.success.main}
+                        fill={AVAILABLE_COLOR}
                       />
                     )}
                   </g>

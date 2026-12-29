@@ -1,14 +1,19 @@
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded';
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded';
 import SettingsBrightnessRoundedIcon from '@mui/icons-material/SettingsBrightnessRounded';
 import Box from '@mui/material/Box';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
+import ClickAwayListener from '@mui/material/ClickAwayListener';
+import Tooltip from '@mui/material/Tooltip';
 import { useColorScheme } from '@mui/material/styles';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -16,6 +21,7 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFavorites } from '../../favorites/favorites';
 import { usePlaylist } from '../../playlist/playlist';
+import { setAutoFavoritesEnabled, useAutoFavorites } from '../../playlist/autoFavorites';
 import { useLiveStreamId } from '../../player/liveStreams';
 import { playbackSpeedStore, usePlaybackSpeed } from '../../player/playbackSpeed';
 import { usePositions } from '../../player/positions';
@@ -35,6 +41,8 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
   const t = useMessages();
   const language = useLanguage();
   const playbackSpeed = usePlaybackSpeed();
+  const autoFavorites = useAutoFavorites();
+  const [autoFavoritesInfoOpen, setAutoFavoritesInfoOpen] = useState(false);
   // MUI keeps the mode itself, in localStorage under "mui-mode".
   const { mode, setMode } = useColorScheme();
   const modes: [Mode, string, ReactNode][] = [
@@ -136,6 +144,37 @@ export function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         >
           <AddIcon />
         </IconButton>
+      </Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', mt: 2 }}>
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={autoFavorites.enabled}
+              onChange={(event) => setAutoFavoritesEnabled(event.target.checked)}
+            />
+          }
+          label={t.autoAddFavorites}
+        />
+        <ClickAwayListener onClickAway={() => setAutoFavoritesInfoOpen(false)}>
+          <Tooltip
+            title={t.autoAddFavoritesInfo}
+            arrow
+            open={autoFavoritesInfoOpen}
+            onClose={() => setAutoFavoritesInfoOpen(false)}
+            disableFocusListener
+            disableHoverListener
+            disableTouchListener
+          >
+            <IconButton
+              aria-label={t.autoAddFavoritesInfoLabel}
+              aria-expanded={autoFavoritesInfoOpen}
+              onClick={() => setAutoFavoritesInfoOpen((value) => !value)}
+              size="small"
+            >
+              <InfoOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </ClickAwayListener>
       </Box>
       {open && <PortableSettings mode={mode ?? 'system'} setMode={setMode} />}
       <SectionLabel id="settings-status">{t.statusHistory}</SectionLabel>

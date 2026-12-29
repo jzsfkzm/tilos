@@ -95,6 +95,9 @@ export interface Messages {
   modeDark: string;
   modeSystem: string;
   playbackSpeed: string;
+  autoAddFavorites: string;
+  autoAddFavoritesInfo: string;
+  autoAddFavoritesInfoLabel: string;
   decreaseSpeed: string;
   increaseSpeed: string;
   cycleSpeed: (speed: number) => string;
@@ -231,6 +234,10 @@ const hu: Messages = {
   modeDark: 'Éjszakai',
   modeSystem: 'Automata',
   playbackSpeed: 'Archív adások sebessége',
+  autoAddFavorites: 'Kedvencek automatikus hozzáadása',
+  autoAddFavoritesInfo:
+    'A kedvenc műsorok új adásai automatikusan a lejátszási listára kerülnek, amint elérhetők.',
+  autoAddFavoritesInfoLabel: 'A kedvencek automatikus hozzáadásáról',
   decreaseSpeed: 'Lejátszási sebesség csökkentése',
   increaseSpeed: 'Lejátszási sebesség növelése',
   cycleSpeed: (speed) => `Lejátszási sebesség: ${speed}×, következő beállítás`,
@@ -344,6 +351,10 @@ const en: Messages = {
   modeDark: 'Night',
   modeSystem: 'Automatic',
   playbackSpeed: 'Archive playback speed',
+  autoAddFavorites: 'Auto-add favorites',
+  autoAddFavoritesInfo:
+    'New broadcasts from favorite shows are added to the playlist when their recordings are available.',
+  autoAddFavoritesInfoLabel: 'About auto-adding favorites',
   decreaseSpeed: 'Decrease playback speed',
   increaseSpeed: 'Increase playback speed',
   cycleSpeed: (speed) => `Playback speed: ${speed}×, next preset`,

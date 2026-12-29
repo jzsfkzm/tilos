@@ -16,6 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { EpisodeList } from './components/EpisodeList';
 import { EmptyList } from './components/EmptyList';
 import { usePlaylist } from './playlist/playlist';
+import { useAutoFavoriteEpisodes } from './playlist/useAutoFavorites';
 import { useNow } from './lib/useNow';
 import { FavoritesView } from './features/favorites/FavoritesView';
 import { DAYS_STEP, daysToReach } from './features/favorites/useFavoriteEpisodes';
@@ -41,6 +42,7 @@ export function App() {
   const view = useView();
   const showAlias = useShowAlias();
   const playlist = usePlaylist();
+  useAutoFavoriteEpisodes();
   const now = useNow();
   /** A tab is a real link. A plain click on it switches in place rather than loading the page. */
   const follow = (target: View) => (event: MouseEvent) => {
